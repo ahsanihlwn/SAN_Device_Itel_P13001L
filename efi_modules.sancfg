@@ -249,10 +249,12 @@ description = "Stage 3: UFS SCSI inquiry/read readiness check."
 [[module]]
 name        = "UfsAcpi"
 category    = "Storage"
-kind        = "app_inf"
-source      = "P13001LPkg/Applications/UfsAcpi/UfsAcpi.inf"
+kind        = "app_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_UFSHCI_Storage/UFSACPI.EFI"
+guid        = "569AE380-D51C-43B1-9B0C-554653414350"
 enabled     = true
-description = "Stage 4: UFS ACPI SSDT handoff."
+acpi_hid    = "MTKU0001"
+description = "Stage 4: MT6789 UFSHCI ACPI SSDT handoff (ACPI\\MTKU0001 matching MtkUfshciBus.inf)."
 
 [[module]]
 name            = "UfsBlock"
