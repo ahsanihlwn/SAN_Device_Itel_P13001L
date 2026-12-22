@@ -1,0 +1,67 @@
+; SPDX-License-Identifier: BSD-2-Clause-Patent
+; Windows 11 ARM64 KMDF + VHF SPI Touchscreen & Active Stylus Driver
+; (FocalTech FT8205 SPI0 CS0, ACPI\SANI0001).
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745A17A0-74D3-11D0-B6FE-00A0C90F57DA}
+Provider    = %Provider%
+DriverVer   = 12/14/2026,0.0.0.10
+CatalogFile = FocalTechFt8205.cat
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = Models,NTarm64
+
+[Models.NTarm64]
+%Device% = Install,ACPI\SANI0001
+
+[DestinationDirs]
+DriverFiles = 12
+
+[SourceDisksNames]
+1 = %Disk%,,,
+
+[SourceDisksFiles]
+FocalTechFt8205.sys = 1
+
+[DriverFiles]
+FocalTechFt8205.sys
+
+[Install.NT]
+CopyFiles = DriverFiles
+
+[Install.NT.HW]
+AddReg = LowerFilter
+
+[LowerFilter]
+HKR,,LowerFilters,0x00010000,"vhf"
+
+[Install.NT.Services]
+AddService = FocalTechFt8205,0x00000002,Service
+AddService = vhf,0,VhfService
+
+[Service]
+DisplayName   = %Device%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %12%\FocalTechFt8205.sys
+
+[VhfService]
+DisplayName   = "Virtual HID Framework"
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %12%\vhf.sys
+
+[Install.NT.Wdf]
+KmdfService = FocalTechFt8205,WdfSection
+
+[WdfSection]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Provider = "RennsProject"
+Device   = "FocalTech FT8205 SPI Touchscreen & Pen"
+Disk     = "FocalTech FT8205 Touchscreen Driver Package"

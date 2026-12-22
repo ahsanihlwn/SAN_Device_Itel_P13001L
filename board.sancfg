@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause-Patent
 # ==============================================================================
 # SAN_UEFI Device Tree — Board Hardware & Firmware Contract
-# Target: itel VistaTab 30 Pro (P13001L / MediaTek MT6789 Helio G99, 8 GiB RAM)
+# Target: itel VistaTab 30 Pro (P13001L / MediaTek MT6789, 8 GiB RAM)
 # ==============================================================================
 
 [board]

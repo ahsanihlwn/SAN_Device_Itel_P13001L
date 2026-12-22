@@ -1,0 +1,46 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = MidUartPogoKeyboardDxe
+  FILE_GUID = D6D0FB39-CA89-4459-9A0A-E857F3E0E4EA
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = PogoKeyboardEntry
+[Sources]
+  PogoKeyboardDxe.c
+  DockKeys.c
+  DockKeys.h
+  DockDisplay.c
+  DockDisplay.h
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  ShellPkg/ShellPkg.dec
+  Mt6789Pkg/Mt6789Pkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  CacheMaintenanceLib
+  DebugLib
+  FdtLib
+  HobLib
+  IoLib
+  PrintLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+  UefiDriverEntryPoint
+[Guids]
+  gMt6789BootInfoHobGuid
+  gEfiEventExitBootServicesGuid
+  gEfiEventReadyToBootGuid
+  gShellVariableGuid
+[Protocols]
+  gEfiDevicePathProtocolGuid
+  gEfiSimpleTextInProtocolGuid
+  gEfiSimpleTextInputExProtocolGuid
+  gEfiTimerArchProtocolGuid
+  gEfiVariableArchProtocolGuid
+  gEfiVariableWriteArchProtocolGuid
+[Depex]
+  gEfiTimerArchProtocolGuid AND gEfiVariableArchProtocolGuid AND gEfiVariableWriteArchProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2 -DMTK_DOCK_EDK2

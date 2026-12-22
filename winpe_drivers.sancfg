@@ -3,9 +3,14 @@
 # SAN_UEFI Device Tree — Windows 11 ARM64 & WinPE Driver Injection Manifest
 # Target: itel VistaTab 30 Pro (P13001L / MT6789)
 #
-# Common MT6789 driver sources:
+# Common MT6789 SoC driver sources (10 modules):
 #   - https://github.com/ahsanihlwn/MT6789_Windows_Drivers
 #   - https://github.com/ahsanihlwn/mt6789-mali-winarm64 (ARM Mali-G57 MC2 WDDM)
+#
+# Board-specific P13001L driver sources (5 modules):
+#   - Included directly in this repository under ./Drivers/
+#     (FocalTech_FT8205_Touch, MID_UART_PogoDock, MT6366_SC89890H_Battery,
+#      MT6366_AW87391_Audio, HI1333_S5K4HAYX_CameraSensors)
 # ==============================================================================
 
 [winpe_kit]

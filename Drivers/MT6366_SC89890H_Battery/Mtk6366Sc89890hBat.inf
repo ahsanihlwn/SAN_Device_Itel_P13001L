@@ -1,0 +1,56 @@
+; SPDX-License-Identifier: BSD-2-Clause-Patent
+; Windows 11 ARM64 Battery Miniclass (battc.sys) & SC89890H Charger Driver
+; (MediaTek MT6366 PMIC Fuel Gauge + Southchip SC89890H Charger, ACPI\SANI0005).
+; Built from verified golden 0.1.0.23 lineage with RennsprojectMt6789GpuRailsV1.
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Battery
+ClassGuid   = {72631e54-78A4-11d0-bcf7-00aa00b7b32a}
+Provider    = %Provider%
+DriverVer   = 12/15/2026,0.1.0.23
+CatalogFile = Mtk6366Sc89890hBat.cat
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = Models,NTarm64
+
+[Models.NTarm64]
+%Device% = Install,ACPI\SANI0005
+
+[DestinationDirs]
+DriverFiles = 12
+
+[SourceDisksNames]
+1 = %Disk%,,,
+
+[SourceDisksFiles]
+Mtk6366Sc89890hBat.sys = 1
+
+[DriverFiles]
+Mtk6366Sc89890hBat.sys
+
+[Install.NT]
+Include   = battery.inf
+Needs     = Battery_Inst
+CopyFiles = DriverFiles
+
+[Install.NT.Services]
+AddService = Mtk6366Sc89890hBat,0x00000002,Service
+
+[Service]
+DisplayName   = %Device%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %12%\Mtk6366Sc89890hBat.sys
+
+[Install.NT.Wdf]
+KmdfService = Mtk6366Sc89890hBat,WdfSection
+
+[WdfSection]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Provider = "RennsProject"
+Device   = "MediaTek MT6366 Battery & Southchip SC89890H Charger"
+Disk     = "MT6366 / SC89890H Battery & Charger Driver Package"

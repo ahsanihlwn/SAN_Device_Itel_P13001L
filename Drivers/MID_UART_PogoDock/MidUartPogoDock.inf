@@ -1,0 +1,71 @@
+; SPDX-License-Identifier: BSD-2-Clause-Patent
+; Windows 11 ARM64 KMDF + VHF UART Magnetic Pogo Keyboard & Trackpad Dock Driver
+; (MID UART Dock 0x11004000, R114 250 Hz anti-false-fling scroll physics).
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745A17A0-74D3-11D0-B6FE-00A0C90F57DA}
+Provider    = %Provider%
+DriverVer   = 12/09/2026,0.0.0.114
+CatalogFile = MidUartPogoDock.cat
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = Models,NTarm64
+
+[Models.NTarm64]
+%Device% = Install,ROOT\MIDUARTPOGO
+
+[DestinationDirs]
+DriverFiles = 12
+
+[SourceDisksNames]
+1 = %Disk%,,,
+
+[SourceDisksFiles]
+MidUartPogoDock.sys = 1
+
+[DriverFiles]
+MidUartPogoDock.sys
+
+[Install.NT]
+CopyFiles = DriverFiles
+
+[Install.NT.HW]
+AddReg = LowerFilter
+
+[LowerFilter]
+HKR,,LowerFilters,0x00010000,"vhf"
+
+[Install.NT.Services]
+AddService = MidUartPogoDock,0x00000002,Service
+AddService = vhf,0,VhfService
+
+[Service]
+DisplayName   = %Device%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %12%\MidUartPogoDock.sys
+AddReg        = ServiceParams
+
+[ServiceParams]
+HKR,Parameters,HardwareMode,0x00010001,1
+
+[VhfService]
+DisplayName   = "Virtual HID Framework"
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %12%\vhf.sys
+
+[Install.NT.Wdf]
+KmdfService = MidUartPogoDock,WdfSection
+
+[WdfSection]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Provider = "RennsProject"
+Device   = "MID UART Magnetic Pogo Keyboard & Trackpad Dock"
+Disk     = "MID UART Pogo Dock Driver Package"

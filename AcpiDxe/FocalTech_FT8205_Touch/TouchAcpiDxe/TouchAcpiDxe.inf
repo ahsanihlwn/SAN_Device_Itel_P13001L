@@ -1,0 +1,30 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = FocalTechFt8205AcpiDxe
+  FILE_GUID = 59FF702B-EDF8-451E-A240-19C08C99E1D6
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = TouchAcpiDxeEntry
+[Sources]
+  TouchAcpiDxe.c
+  ../../Applications/Fastboot/BootloaderConfig.c
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  Mt6789Pkg/Mt6789Pkg.dec
+[LibraryClasses]
+  BaseLib
+  DebugLib
+  FdtLib
+  HobLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+[Guids]
+  gMt6789BootInfoHobGuid
+[Protocols]
+  gEfiAcpiTableProtocolGuid
+[Depex]
+  gEfiAcpiTableProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2 -ffreestanding
