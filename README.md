@@ -6,14 +6,6 @@ Use this repository directly to build SAN I UEFI firmware and Windows 11 ARM64 d
 
 ---
 
-## Screenshots (Live Hardware & UEFI Proof)
-
-| SAN I Boot Splash (`851×225`) | SAN I Setup UI v2 (Landscape) | ESC Exit Confirmation Modal |
-|---|---|---|
-| ![SAN I Boot Splash](screenshots/san_splash.png) | ![SAN I Setup UI v2](screenshots/san_ui_v2_main.png) | ![ESC Exit Modal](screenshots/san_ui_v2_exit_modal.png) |
-
----
-
 ## Two-Layer Driver & ACPI Concept (How `winpe_drivers.sancfg` & `efi_modules.sancfg` Fit Together)
 
 To keep code clean and reusable across MediaTek MT6789 boards, hardware support is strictly split into **two clean layers**:
@@ -34,7 +26,6 @@ SAN_Device_Itel_P13001L/
 ├── board.sancfg              # Board identity, DRAM/FD layout, GOP, UI v2, SMBIOS, LK contract
 ├── efi_modules.sancfg        # Declarative 31-module DXE / ACPI / UFS manifest (LIFO-safe)
 ├── winpe_drivers.sancfg      # Windows 11 ARM64 driver kit manifest (9 boot_critical + 6 full_os)
-├── screenshots/              # Verified UEFI Setup UI v2, splash & hardware screenshots
 ├── MemoryMap/
 │   └── README.md             # Dynamic LK FDT memory map & reserved carveout contract
 ├── Acpi/                     # Complete Device ACPI Tree (16 iasl-verified .asl files + ACPI_TREE.md)
