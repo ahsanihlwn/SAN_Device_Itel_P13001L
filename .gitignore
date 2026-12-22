@@ -1,0 +1,18 @@
+# Private / Proprietary Firmware Blobs (NEVER commit!)
+*.bin
+*.pfx
+*.key
+*.p12
+*.img
+*.aml
+*.efi
+*.sys
+*.cat
+
+# Build & Editor Artifacts
+Build/
+out/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

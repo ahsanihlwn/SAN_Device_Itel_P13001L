@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# ==============================================================================
+# SAN_UEFI Device Tree — Windows 11 ARM64 & WinPE Driver Injection Manifest
+# Target: itel VistaTab 30 Pro (P13001L / MT6789)
+#
+# Common MT6789 driver sources:
+#   - https://github.com/ahsanihlwn/MT6789_Windows_Drivers
+#   - https://github.com/ahsanihlwn/mt6789-mali-winarm64 (ARM Mali-G57 MC2 WDDM)
+# ==============================================================================
+
+[winpe_kit]
+schema           = 1
+target           = "itel/p13001l"
+arch             = "arm64"
+final_driver_rel = "FINAL_DRIVER/P13001L"
+test_cert_rel    = "LocalCerts/test.cer"
+notes            = "boot_critical drivers are injected into both sources\\boot.wim (WinPE) and sources\\install.wim; full_os drivers are injected into sources\\install.wim."
+
+# --- BOOT-CRITICAL (Injected into WinPE boot.wim + Windows install.wim) ---
+[[driver]]
+name        = "MT6789_UFSHCI_Bus"
+stage       = "boot_critical"
+source      = "MT6789/Windows/build/MT6789_UFSHCI_Storage/Parent"
+inf         = "MtkUfshciBus.inf"
+description = "MT6789 UFSHCI Host Controller Bus Driver (ACPI\\MTKU0001)."
+
+[[driver]]
+name        = "MT6789_UFSHCI_Disk"
+stage       = "boot_critical"
+source      = "MT6789/Windows/build/MT6789_UFSHCI_Storage/Child"
+inf         = "MtkUfshciDisk.inf"
+description = "UFS SCSI Disk Device Driver (MTKUFSHCI\\USERDATAWRITABLE)."
+
+[[driver]]
+name        = "FocalTech_FT8205_Touch"
+stage       = "boot_critical"
+source      = "P13001L/Windows/build/FocalTech_FT8205_Touch"
+inf         = "FocalTechFt8205.inf"
+description = "FocalTech FT8205 SPI Touchscreen & Pen (ACPI\\SANI0001)."
+
+[[driver]]
+name        = "MID_UART_PogoDock"
+stage       = "boot_critical"
+source      = "P13001L/Windows/build/MID_UART_PogoDock"
+inf         = "MidUartPogoDock.inf"
+description = "MID UART Magnetic Pogo Keyboard & Trackpad Dock (ROOT\\MIDUARTPOGO)."
+
+[[driver]]
+name        = "MT6789_MUSB20_Host"
+stage       = "boot_critical"
+source      = "MT6789/Windows/build/MT6789_MUSB20_Host"
+inf         = "MtkMusb20Host.inf"
+description = "MT6789 MUSB20 USB 2.0 Host + Auto-OTG Type-C DRP (ACPI\\SANI000A)."
+
+[[driver]]
+name        = "MT6366_SC89890H_Battery"
+stage       = "boot_critical"
+source      = "P13001L/Windows/build/MT6366_SC89890H_Battery"
+inf         = "Mtk6366Sc89890hBat.inf"
+description = "MT6366 PMIC Battery & Southchip SC89890H Charger (ACPI\\SANI0005)."
+
+[[driver]]
+name        = "MT6789_DISP_PWM_Buttons"
+stage       = "boot_critical"
+source      = "MT6789/Windows/build/MT6789_DISP_PWM_Buttons"
+inf         = "MtkDispPwm.inf"
+description = "MT6789 Display Backlight PWM & Physical Buttons (ACPI\\SANI000B)."
+
+[[driver]]
+name        = "MT6789_LVTS_Thermal"
+stage       = "boot_critical"
+source      = "MT6789/Windows/build/MT6789_LVTS_Thermal"
+inf         = "MtkLvtsThermal.inf"
+description = "MT6789 LVTS Thermal Sensor (ACPI\\SANI0063)."
+
+[[driver]]
+name        = "MT6789_CPUFreq"
+stage       = "boot_critical"
+source      = "MT6789/Windows/build/MT6789_CPUFreq"
+inf         = "MtkCpuFreq.inf"
+description = "MT6789 big.LITTLE CPU Frequency Governor (ACPI\\SANI000D)."
+
+# --- FULL OS (Injected into Windows 11 ARM64 install.wim) ---
+[[driver]]
+name         = "ARM_Mali-G57_MC2"
+stage        = "full_os"
+source       = "MT6789/Windows/build/ARM_Mali-G57_MC2"
+inf          = "RennsProject_arm_mali.inf"
+exclude_dirs = ["Tools", "PCIeView"]
+description  = "ARM Mali-G57 MC2 WDDM GPU Driver (ACPI\\SANI0062)."
+
+[[driver]]
+name        = "MT6631_WiFi"
+stage       = "full_os"
+source      = "MT6789/Windows/build/MT6631_WiFi"
+inf         = "MtkWifi6631.inf"
+description = "MediaTek MT6631 ConnSys Wi-Fi Gen4m (ACPI\\SANI0007)."
+
+[[driver]]
+name        = "MT6631_Bluetooth"
+stage       = "full_os"
+source      = "MT6789/Windows/build/MT6631_Bluetooth"
+inf         = "MtkBt6631.inf"
+description = "MediaTek MT6631 ConnSys Bluetooth 5.4 + GPIO Proxy (ACPI\\SANI0006)."
+
+[[driver]]
+name        = "MT6366_AW87391_Audio"
+stage       = "full_os"
+source      = "P13001L/Windows/build/MT6366_AW87391_Audio"
+inf         = "Mtk6366Aw87391Audio.inf"
+description = "MT6366 + AW87391 Quad Speakers & Mic WaveRT + AW35615 I2C6 Proxy (ACPI\\SANI0008)."
+
+[[driver]]
+name        = "MT6789_ISP6s_CamSys"
+stage       = "full_os"
+source      = "MT6789/Windows/build/MT6789_ISP6s_CamSys"
+inf         = "MtkIsp6sCamSys.inf"
+description = "MT6789 ISP6s Dual Camera HI1333 + S5K4HAYX Media Foundation AVStream (ACPI\\SANI000E)."
+
+[[driver]]
+name        = "MT6789_Gen97_Modem"
+stage       = "full_os"
+source      = "MT6789/Windows/build/MT6789_Gen97_Modem"
+inf         = "MtkGen97Modem.inf"
+description = "MT6789 Gen97 Dual-SIM DSSA 4G LTE Modem (ACPI\\SANI0009)."

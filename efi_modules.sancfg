@@ -1,0 +1,318 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# ==============================================================================
+# SAN_UEFI Device Tree — Declarative EFI / DXE / ACPI Module Manifest
+# Target: itel VistaTab 30 Pro (P13001L / MT6789)
+#
+# All ACPI & board DXE binaries resolve cleanly from @FINAL_DRIVER
+# (built from https://github.com/ahsanihlwn/MT6789_ACPI and board ACPI sources).
+# Proprietary volatile firmware blobs (PrivateTouchPayload.bin and
+# PrivateConnSys1d1.bin) must be extracted locally from your stock device image.
+# ==============================================================================
+
+[san_manifest]
+schema = 2
+target = "itel/p13001l"
+notes  = "Native-verified MT6789/P13001L stack: 8x CPU non-S0ix baseline, Mali-G57 + FHCTL, LVTS, CPUFreq, FocalTech FT8205 Touch, MT6366/SC89890H Battery, MT6366/AW87391 Audio, ISP6s Dual Camera, MT6631 BT5.4 & Wi-Fi, MUSB20 USB2 Host, Gen97 LTE Modem, S-EL1 fTPM 2.0, Pogo Dock, 6-Stage UFS AutoBoot."
+
+# --- Early Platform Bring-Up (APRIORI DXE; GicHandoffDxe runs strictly BEFORE TimerDxe) ---
+[[module]]
+name        = "BootProgressDxe"
+category    = "Drivers"
+kind        = "dxe_inf"
+source      = "P13001LPkg/Drivers/BootProgressDxe/BootProgressDxe.inf"
+enabled     = true
+apriori     = true
+description = "Early DXE visual/trace milestone observer."
+
+[[module]]
+name        = "GicHandoffDxe"
+category    = "Drivers"
+kind        = "dxe_inf"
+source      = "P13001LPkg/Drivers/GicHandoffDxe/GicHandoffDxe.inf"
+enabled     = true
+apriori     = true
+description = "MT6789 GICv3 handoff hygiene before TimerDxe & OS ExitBootServices."
+
+# --- Core ACPI + SMBIOS + CPU Topology + Mali Base ---
+[[module]]
+name        = "SanSmbiosAndTablesDxe"
+category    = "Core"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_CPU_Topology/PlatformTablesDxe.efi"
+guid        = "14955341-C734-408B-B757-681749BB2B63"
+depex       = "gEfiAcpiTableProtocolGuid AND gEfiSmbiosProtocolGuid"
+enabled     = true
+acpi_hid    = "SANI0004"
+description = "MT6789 verified non-S0ix DSDT/FADT/MADT (6xA55+2xA76)/PPTT/GTDT + Mali GPU SSDT."
+
+[[module]]
+name        = "SanSmbiosIdentityDxe"
+category    = "Core"
+kind        = "dxe_inf"
+source      = "SanCorePkg/Drivers/SanSmbiosDxe/SanSmbiosDxe.inf"
+enabled     = true
+load_after  = ["SanSmbiosAndTablesDxe"]
+description = "Publishes canonical RennsProject SAN I BIOS Vendor, Board Name, and Maintainer SMBIOS Type 0/1 strings."
+
+# --- Display GOP, Mali Display/FHCTL & PWM/Buttons ---
+[[module]]
+name        = "LkHandoffDxe"
+category    = "Display"
+kind        = "dxe_inf"
+source      = "P13001LPkg/Drivers/LkHandoffDxe/LkHandoffDxe.inf"
+enabled     = true
+description = "Publishes authentic physical GOP inherited from LK OVL0/OVL0_2L scanout."
+
+[[module]]
+name        = "DisplayPowerAcpiDxe"
+category    = "Display"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_DISP_PWM_Buttons/MtkDispPwrAcpiDxe.efi"
+guid        = "8F4B9A2E-1301-4B7C-9E32-74D108B4A00C"
+enabled     = true
+acpi_hid    = "SANI000B"
+description = "MT6789 DISP PWM backlight & physical button ACPI\\SANI000B provider."
+
+[[module]]
+name        = "MaliDisplayAcpiDxe"
+category    = "Display"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/ARM_Mali-G57_MC2/MaliDisplayAcpiDxe.efi"
+guid        = "234B0AB1-7277-4200-8D9F-A1A130016262"
+enabled     = true
+acpi_hid    = "SANI0062"
+description = "ARM Mali-G57 MC2 + DISP + FHCTL ACPI\\SANI0062 provider."
+
+# --- Input: Pogo Keyboard & FocalTech FT8205 Touch ---
+[[module]]
+name        = "PogoKeyboardDxe"
+category    = "Keyboard"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/P13001L/ACPI/build/MID_UART_PogoDock/MidUartPogoDxe.efi"
+guid        = "D6D0FB39-CA89-4459-9A0A-E857F3E0E4EA"
+enabled     = true
+description = "Preboot MID UART Pogo dock keyboard & trackpad input driver."
+
+[[module]]
+name        = "TouchBootDxeCandidate"
+category    = "Touch"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/P13001L/ACPI/build/FocalTech_FT8205_Touch/FocalTechFt8205TouchBootDxe.efi"
+guid        = "BDC5AF80-86A6-4A48-B40E-F713B1301A02"
+enabled     = true
+acpi_hid    = "SANI0001"
+description = "FocalTech FT8205 SPI volatile firmware recovery + Touch & Pen ACPI\\SANI0001 provider."
+
+[[module]]
+name        = "PrivateTouchPayload"
+category    = "Touch"
+kind        = "freeform_raw"
+# User-extracted volatile touch firmware binary (NOT distributed in this repo)
+source      = "@WORKSPACE/LocalFirmware/PrivateTouchPayload.bin"
+guid        = "BDC5AF80-86A6-4A48-B40E-F713B1301A01"
+enabled     = true
+description = "Volatile FocalTech FT8205 SPI firmware payload uploaded at UEFI boot."
+
+# --- Power: MT6366 + SC89890H Battery ---
+[[module]]
+name        = "BatteryAcpiDxe"
+category    = "Battery"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/P13001L/ACPI/build/MT6366_SC89890H_Battery/Mtk6366BatteryAcpiDxe.efi"
+guid        = "8F4B9A2E-1301-4B7C-9E32-74D108B4A004"
+enabled     = true
+acpi_hid    = "SANI0005"
+description = "MT6366 PMIC PWRAP + SC89890H Charger ACPI\\SANI0005 provider."
+
+# --- Audio & Dual Camera ---
+[[module]]
+name        = "AudioAcpiDxe"
+category    = "Audio"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/P13001L/ACPI/build/MT6366_AW87391_Audio/Mtk6366Aw87391AudioAcpiDxe.efi"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A008"
+enabled     = true
+acpi_hid    = "SANI0008"
+load_before = ["ConnSysWifiDxe"]
+description = "MT6366 (Mic MISO GPIO 173..176) + AW87391 Quad-Speaker Audio ACPI\\SANI0008 provider."
+
+[[module]]
+name        = "CamSysAcpiDxe"
+category    = "Display"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_ISP6s_CamSys/MtkCamSysAcpiDxe.efi"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A00E"
+enabled     = true
+acpi_hid    = "SANI000E"
+description = "MT6789 ISP6s Dual-Camera CamSys (HI1333 + S5K4HAYX) ACPI\\SANI000E provider."
+
+# --- USB 2.0 Host ---
+[[module]]
+name        = "UsbHostAcpiDxe"
+category    = "USB"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_MUSB20_Host/MtkUsbHostAcpiDxe.efi"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A00B"
+enabled     = true
+acpi_hid    = "SANI000A"
+description = "MT6789 MUSB20 USB 2.0 Host ACPI\\SANI000A provider."
+
+# --- Wireless (CRITICAL LIFO ReadyToBoot: ConnSysWifiDxe MUST precede ConnSysBtDxe!) ---
+[[module]]
+name        = "ConnSysWifiDxe"
+category    = "Wireless"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6631_WiFi/MtkConnSysWifiDxe.efi"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A007"
+enabled     = true
+acpi_hid    = "SANI0007"
+load_before = ["ConnSysBtDxe"]
+description = "MT6631 ConnSys Wi-Fi Gen4m ACPI\\SANI0007 provider (precedes BT for LIFO ReadyToBoot)."
+
+[[module]]
+name        = "ConnSysBtDxe"
+category    = "Wireless"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6631_Bluetooth/MtkConnSysBtDxe.efi"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A006"
+enabled     = true
+acpi_hid    = "SANI0006"
+load_after  = ["ConnSysWifiDxe"]
+description = "MT6631 ConnSys Bluetooth 5.4 ACPI\\SANI0006 provider."
+
+[[module]]
+name        = "PrivateConnSys1d1"
+category    = "Wireless"
+kind        = "freeform_raw"
+# User-extracted MT6631 1d_1 ROM patch bundle (NOT distributed in this repo)
+source      = "@WORKSPACE/LocalFirmware/PrivateConnSys1d1.bin"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A1D1"
+enabled     = true
+description = "MT6631 ConnSys MCU/BT/Wi-Fi 1d_1 ROM patch bundle loaded into EMI by ConnSysBtDxe."
+
+# --- Cellular Modem & Hardware fTPM 2.0 ---
+[[module]]
+name        = "ModemAcpiDxe"
+category    = "Modem"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_Gen97_Modem/MtkModemAcpiDxe.efi"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A009"
+enabled     = true
+acpi_hid    = "SANI0009"
+load_before = ["AudioAcpiDxe"]
+description = "MT6789 MD1 Gen97 Dual-SIM 4G LTE ACPI\\SANI0009 provider."
+
+[[module]]
+name        = "FtpmAcpiDxe"
+category    = "Security"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_TrustKernel_fTPM/MtkFtpmAcpiDxe.efi"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A00A"
+enabled     = true
+acpi_hid    = "MSFT0101"
+load_before = ["ModemAcpiDxe"]
+description = "TrustKernel S-EL1 Hardware fTPM 2.0 (MSFT0101 + TPM2 Rev 4) provider."
+
+# --- 6-Stage Autonomous UFS Bootstrap & OS AutoBoot ---
+[[module]]
+name        = "AutoBoot"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/AutoBoot/AutoBoot.inf"
+enabled     = true
+description = "6-stage on-device UFS bootstrap + USB agent listener + OS loader dispatch."
+
+[[module]]
+name        = "UfsWake"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/UfsWake/UfsWake.inf"
+enabled     = true
+description = "Stage 1: UFS host controller wake & link startup."
+
+[[module]]
+name        = "UfsPowerProfile"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/UfsPowerProfile/UfsPowerProfile.inf"
+enabled     = true
+description = "Stage 2: HS G3x2 Series B FAST power profile negotiation."
+
+[[module]]
+name        = "UfsRead"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/UfsRead/UfsRead.inf"
+enabled     = true
+description = "Stage 3: UFS SCSI inquiry/read readiness check."
+
+[[module]]
+name        = "UfsAcpi"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/UfsAcpi/UfsAcpi.inf"
+enabled     = true
+description = "Stage 4: UFS ACPI SSDT handoff."
+
+[[module]]
+name            = "UfsBlock"
+category        = "Storage"
+kind            = "app_inf"
+source          = "P13001LPkg/Applications/UfsBlock/UfsBlock.inf"
+enabled         = true
+fv_placement    = "freeform_pe32"
+guid            = "5F7EAAE8-AD72-4EF9-A311-3E075CD002BE"
+efi_output_name = "UfsBlock.efi"
+description     = "Stage 5: Resident UFS BlockIo driver (FREEFORM PE32 launched by AutoBoot)."
+
+[[module]]
+name            = "UserdataView"
+category        = "Storage"
+kind            = "app_inf"
+source          = "P13001LPkg/Applications/UserdataView/UserdataView.inf"
+enabled         = true
+fv_placement    = "freeform_pe32"
+guid            = "347845E1-A54D-4D1E-91AB-503133554456"
+efi_output_name = "UserdataView.efi"
+description     = "Stage 6: Bounded userdata nested GPT view (exposes ESP & Windows NTFS)."
+
+# --- UEFI Fastboot, RAM ISO Installer & Diagnostics ---
+[[module]]
+name        = "Fastboot"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/Fastboot/Fastboot.inf"
+enabled     = true
+description = "Reboot cleanly into LK Fastboot from UEFI Shell or Setup UI."
+
+[[module]]
+name        = "RamLoad"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/RamLoad/RamLoad.inf"
+enabled     = true
+description = "Receive EFI/FAT/ISO payloads over USB CDC into RAM disk."
+
+[[module]]
+name        = "InstallerRam"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/RamLoad/InstallerRam.inf"
+enabled     = true
+description = "Receive multi-GiB sparse installer disk images over USB CDC into RAM."
+
+[[module]]
+name        = "PlatformCheck"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/PlatformCheck/PlatformCheck.inf"
+enabled     = true
+description = "Inspect CurrentEL, GIC, Timer, FDT, ACPI, and SMBIOS state."
+
+[[module]]
+name        = "BootCheck"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/BootCheck/BootCheck.inf"
+enabled     = true
+description = "Verify BootInfo HOB and GOP framebuffer handoff."

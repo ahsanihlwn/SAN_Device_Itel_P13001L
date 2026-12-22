@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# ==============================================================================
+# SAN_UEFI Device Tree — Board Hardware & Firmware Contract
+# Target: itel VistaTab 30 Pro (P13001L / MediaTek MT6789 Helio G99, 8 GiB RAM)
+# ==============================================================================
+
+[board]
+device_name      = "itel VistaTab 30 Pro"
+codename         = "p13001l"
+manufacturer     = "itel"
+family           = "MT6789"
+soc              = "mt6789"
+maintainer       = "RennsProject"
+release_date     = "12/22/2026"
+platform_guid    = "B14B11E2-000F-48E2-9B19-227CC7DF5843"
+port_status      = "native-verified"
+
+[memory]
+# Verified LK FDT handoff memory contract
+ram_base         = 0x40000000
+ram_size         = 0x200000000
+fd_base          = 0x52000000
+fd_size          = 0x00700000
+info_base        = 0x52700000
+info_size        = 0x00010000
+stack_base       = 0x52710000
+stack_size       = 0x00040000
+vector_base      = 0x52750000
+vector_size      = 0x00010000
+uefi_pool_base   = 0x52800000
+uefi_pool_size   = 0x07800000
+window_size      = 0x08000000
+memory_map_mode  = "dynamic_fdt"
+memory_map_lib   = "P13001LPkg/Library/PlatformMemoryMapLib/PlatformMemoryMapLib.inf"
+
+[display]
+mode             = "dynamic_ovl"
+panel_width      = 1200
+panel_height     = 1920
+fb_base          = 0x0
+fb_layers        = 3
+direct_gop       = true
+ui_orientation   = "landscape"
+shell_density    = "120x37"
+ovl0_base        = 0x14005000
+ovl0_2l_base     = 0x14006000
+
+[boot_image]
+header_version      = 4
+page_size           = 4096
+compression         = "gzip"
+partition_limit_mb  = 64
+bootshim_mode       = "dynamic_fdt"
+arm64_text_offset   = 0x0
+arm64_flags         = 0xa
+output_name         = "boot-SAN-I-p13001l.img"
+
+[san_ui]
+ui_version          = 2
+builtin_shell       = true
+setup_default       = false
+splash_enabled      = true
+autoboot_enabled    = true
+boot_timeout_sec    = 3
+volume_up_hotkey    = true
+usb_console         = true
+nvram_mode          = "auto_gpt_esp_ram"
+
+[smbios]
+bios_release_date   = "12/22/2026"
+system_manufacturer = "itel"
+system_product      = "VistaTab 30 Pro"
+system_version      = "SAN I"
+cpu_version         = "MediaTek(TM) HG99U @ 2.20GHz"
+
+[lk_contract]
+fdt_compatible      = "mediatek,mt6789"
+lk_entry_el         = "EL2"
+requires_nogz_lk    = true
+notes               = "8-core ARM64 SMP requires EL2 entry (No-GZ bl2_ext hook in lk_a for clean PSCI CPU_ON)."
+
+[usb_agent]
+usb_instance_suffix = "P13001L-UEFI"
+agent_token         = "@SAN1AGENT!"
+agent_ack           = "SAN-I AGENT P13001L SHELL"
+ramload_max_mib     = 1024
+ramsource_max_mib   = 5120
+supports_iso_ram    = true
+
+[storage]
+type         = "ufs"
+sector_bytes = 4096
+
+[edk2]
+prepi_inf                   = "P13001LPkg/PrePi/PrePi.inf"
+platform_boot_manager_lib   = "SanCorePkg/Library/SanBootManagerLib/SanBootManagerLib.inf"
+serial_port_lib             = "P13001LPkg/Library/BoundedSerialPortLib/BoundedSerialPortLib.inf"
+usb_console_serial_lib      = "P13001LPkg/Library/UsbCdcHostCandidate/UsbCdcHostCandidate.inf"
+cpu_dxe_inf                 = "P13001LPkg/Drivers/CpuDxe/CpuDxe.inf"
+rtc_lib                     = "EmbeddedPkg/Library/VirtualRealTimeClockLib/VirtualRealTimeClockLib.inf"
+create_empty_ramdisk        = true
+ramdisk_fv_guid             = "0DF2C7C8-55D9-4819-9BB5-3AB931B85591"
+
+[edk2.cpu_dxe_library_overrides]
+CpuLib                      = "P13001LPkg/Library/PollingCpuLib/PollingCpuLib.inf"
+
+[edk2.library_classes]
+ArmSmcLib                   = "ArmPkg/Library/ArmSmcLib/ArmSmcLib.inf"
+BootInfoLib                 = "P13001LPkg/Library/BootInfoLib/BootInfoLib.inf"
+RecoveryGuardLib            = "P13001LPkg/Library/RecoveryGuardLib/RecoveryGuardLib.inf"
+DmaLib                      = "EmbeddedPkg/Library/NonCoherentDmaLib/NonCoherentDmaLib.inf"
