@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: BSD-2-Clause-Patent
- * MT6789 pogo input, reconstructed from the supplied dock daemon/module,
+ * P13001L pogo input, reconstructed from the supplied dock daemon/module,
  * pinctrl and clock-gate tables. UART2 RX only; UART0 debug is independent.
  */
 #include <Uefi.h>
@@ -23,7 +23,7 @@
 #include "DockDisplay.h"
 #include "../../Include/PogoDiag.h"
 
-extern EFI_GUID gMt6789BootInfoHobGuid;
+extern EFI_GUID gP13001LBootInfoHobGuid;
 #define QUEUE_SIZE 32
 #define NOTIFY_SIZE 64
 STATIC DOCK_KEYS mKeys;
@@ -42,7 +42,7 @@ STATIC UINT64 mStartMs, mFirstRxMs, mLastRxMs;
 STATIC UINTN mRxIesAddress;
 STATIC UINT32 mTxPin, mRxIesBit;
 STATIC BOOLEAN mLastPresent;
-STATIC EFI_GUID mDiagGuid = MID_POGO_DIAG_GUID;
+STATIC EFI_GUID mDiagGuid = P13001L_POGO_DIAG_GUID;
 STATIC INT32 mFooterResult;
 STATIC BOOLEAN mPainted;
 STATIC UINT64 mLastDrawMs;
@@ -71,7 +71,7 @@ STATIC struct {
 STATIC UINT64 NowMs(VOID) { return GetTimeInNanoSecond(GetPerformanceCounter()) / 1000000; }
 
 STATIC VOID SetStatus(CONST CHAR16 *Text) {
-  gRT->SetVariable(L"MID_POGO", &gShellVariableGuid,
+  gRT->SetVariable(L"P13001L_POGO", &gShellVariableGuid,
                    EFI_VARIABLE_BOOTSERVICE_ACCESS, StrSize(Text), (VOID *)Text);
 }
 
@@ -91,7 +91,7 @@ STATIC UINT64 RegBase(CONST VOID *Fdt, INT32 Node) {
 STATIC EFI_STATUS ReadConfiguration(VOID) {
   CONST MTK_BOOT_INFO *Info;
   CONST VOID *Fdt;
-  VOID *Hob = GetFirstGuidHob(&gMt6789BootInfoHobGuid);
+  VOID *Hob = GetFirstGuidHob(&gP13001LBootInfoHobGuid);
   CONST fdt32_t *Power, *Detect, *Clock, *Frequency;
   CONST CHAR8 *Alias;
   INT32 Dock, Gpio, Uart, Aliases, Baud, Infra, Size;
@@ -245,6 +245,7 @@ STATIC VOID Emit(VOID *Context, DK_U16 Scan, DK_U16 Unicode, DK_U8 Mods, DK_U8 T
 }
 
 STATIC VOID DrawStatus(VOID) {
+#ifdef MTK_POGO_DIAGNOSTICS
   CHAR8 A[192], B[192]; UINTN I, Pos;
   if (!mShowDiagnostics) return;
   UINT64 Now = NowMs();
@@ -258,6 +259,7 @@ STATIC VOID DrawStatus(VOID) {
   AsciiSPrint(B + Pos,sizeof(B) - Pos,"D %u PWR %u Q %u",Present(),mPowered,
               (UINT32)((mWrite + QUEUE_SIZE - mRead) % QUEUE_SIZE));
   mFooterResult = DockDrawStatus(mDisplay,A,B,(UINT32)((Now / 500) & 1));
+#endif
 }
 
 STATIC VOID Receive(VOID) {
@@ -301,12 +303,13 @@ STATIC VOID EFIAPI Poll(EFI_EVENT Event, VOID *Context) {
 /* This bring-up check uses the established text console and busy-wait Stall,
    so missing timer callbacks or a rejected framebuffer cannot hide all output. */
 STATIC VOID EFIAPI ReadyCheck(EFI_EVENT Event, VOID *Context) {
-  CHAR16 Line[240]; UINTN I, J, Pos; EFI_TPL Old;
   (VOID)Context;
   gBS->CloseEvent(Event); mReadyEvent = NULL;
+#ifdef MTK_POGO_DIAGNOSTICS
+  CHAR16 Line[240]; UINTN I, J, Pos; EFI_TPL Old;
   if (!mShowDiagnostics) return;
   if (mExited || gST->ConOut == NULL) return;
-  gST->ConOut->OutputString(gST->ConOut,L"\r\nMt6789 R14 INPUT CHECK (4 seconds)\r\n");
+  gST->ConOut->OutputString(gST->ConOut,L"\r\nP13001L R14 INPUT CHECK (4 seconds)\r\n");
   DrawStatus();
   UnicodeSPrint(Line,sizeof(Line),L"FB %lx W %u H %u P %u DRAW %d BANKS %u\r\n",
     mDisplay->FrameBuffer,mDisplay->Width,mDisplay->Height,mDisplay->Stride,mFooterResult,mDisplay->MemoryCount);
@@ -330,6 +333,7 @@ STATIC VOID EFIAPI ReadyCheck(EFI_EVENT Event, VOID *Context) {
   for (I = 0; I < 16; ++I)
     Pos += UnicodeSPrint(Line + Pos,sizeof(Line) - Pos * sizeof(CHAR16),L"%02x ",mRaw[(mRxBytes + I) % 16]);
   SetStatus(Line); /* startup.nsh repeats the result after Shell clears its screen. */
+#endif
 }
 
 STATIC VOID EFIAPI WaitKey(EFI_EVENT Event, VOID *Context) {
@@ -424,7 +428,7 @@ STATIC VOID EFIAPI ExitBoot(EFI_EVENT Event, VOID *Context) {
 }
 
 /* Read-only diagnostic snapshot. Do not consume UART data or clear its FIFO. */
-STATIC EFI_STATUS EFIAPI Snapshot(MID_POGO_STATE *State) {
+STATIC EFI_STATUS EFIAPI Snapshot(P13001L_POGO_STATE *State) {
   EFI_TPL Old;
   UINTN I;
   if (State == NULL) return EFI_INVALID_PARAMETER;
@@ -453,7 +457,7 @@ STATIC EFI_STATUS EFIAPI Snapshot(MID_POGO_STATE *State) {
   gBS->RestoreTPL(Old);
   return EFI_SUCCESS;
 }
-STATIC MID_POGO_DIAG mDiag = {1,sizeof(MID_POGO_STATE),Snapshot};
+STATIC P13001L_POGO_DIAG mDiag = {1,sizeof(P13001L_POGO_STATE),Snapshot};
 
 EFI_STATUS EFIAPI PogoKeyboardEntry(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable) {
   EFI_STATUS Status; EFI_HANDLE Handle = NULL; CHAR16 Message[128]; VOID *Hob;
@@ -463,7 +467,7 @@ EFI_STATUS EFIAPI PogoKeyboardEntry(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *Sy
     UnicodeSPrint(Message,sizeof(Message),L"unavailable: device-tree configuration %r",Status);
     SetStatus(Message); return Status;
   }
-  Hob = GetFirstGuidHob(&gMt6789BootInfoHobGuid);
+  Hob = GetFirstGuidHob(&gP13001LBootInfoHobGuid);
   mDisplay = GET_GUID_HOB_DATA(Hob);
   Status = HardwareInit();
   if (EFI_ERROR(Status)) {
@@ -496,7 +500,7 @@ EFI_STATUS EFIAPI PogoKeyboardEntry(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *Sy
   if (EFI_ERROR(Status)) goto Fail;
   UnicodeSPrint(Message,sizeof(Message),L"ready UART2 115200; RX GPIO%u; dock %s",mRxPin,mPowered ? L"attached" : L"absent");
   SetStatus(Message);
-  DEBUG((DEBUG_INFO,"MT6789 pogo: %s\n",Message));
+  DEBUG((DEBUG_INFO,"P13001L pogo: %s\n",Message));
   return EFI_SUCCESS;
 Fail:
   if (mReadyEvent != NULL) gBS->CloseEvent(mReadyEvent);
