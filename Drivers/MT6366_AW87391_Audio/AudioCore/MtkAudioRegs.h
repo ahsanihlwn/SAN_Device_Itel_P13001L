@@ -404,6 +404,7 @@
 #define MT6366_AUDENC_ANA_CON6      0x2394u
 #define MT6366_AUDENC_ANA_CON9      0x239Au  /* MICBIAS0 (powers AIN0 & AIN2) */
 #define MT6366_AUDENC_ANA_CON10     0x239Cu  /* MICBIAS1 */
+#define MT6366_AUDENC_ANA_CON11     0x239Eu  /* Codec probe analog bias (mt6358_codec_probe 0x0400) */
 #define MT6366_AUDENC_ANA_CON12     0x23A0u  /* ADC L/R saturation status */
 
 /* MT6366 AMIC PGA input mux (pga_mux_map_value) & gain (0..4 = 0/+6/+12/+18/+24 dB) */

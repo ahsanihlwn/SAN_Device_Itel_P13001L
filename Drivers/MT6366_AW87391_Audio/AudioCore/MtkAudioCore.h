@@ -160,7 +160,7 @@ void MtkAw87391AudioSramReadRingScaled16(const MTK_AUDIO_OPS *ops,
                                    uint32_t sram_read_offset,
                                    int16_t *dst_pcm,
                                    uint32_t byte_count,
-                                   uint16_t gain_q15,
+                                   uint32_t gain_q15,
                                    uint8_t muted);
 
 /* Live hardware read/write pointers & IRQ0/IRQ1 ack */

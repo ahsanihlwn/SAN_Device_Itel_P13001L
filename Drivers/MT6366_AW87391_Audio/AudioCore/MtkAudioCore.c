@@ -1035,12 +1035,10 @@ int MtkAw87391AudioCodecEnableMic(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st,
   if (!PmicUpdate(ops, st, MT6366_AFE_UL_DL_CON0, 0x4001u, 0x0001u)) return 0;
   if (!PmicWrite(ops, st, MT6366_AFE_TOP_CON0, 0x0000u)) return 0;
 
-  /* 2b. ADC chopper / DCCLK generator (mt6358_amic_enable exact sequence) */
+  /* 2b. Ensure DCC chopper clock stays OFF for stock ACC mode (0.dts mediatek,mic-type=1;
+   *     snd-soc-mt6366.ko mt6358_amic_enable only enables DCCLK for mic-type 3..5 DCC modes). */
   if (!PmicWrite(ops, st, MT6366_AFE_DCCLK_CFG0, 0x2062u)) return 0;
-  if (!PmicWrite(ops, st, MT6366_AFE_DCCLK_CFG0, 0x2062u)) return 0;
-  if (!PmicWrite(ops, st, MT6366_AFE_DCCLK_CFG0, 0x2060u)) return 0;
-  if (!PmicWrite(ops, st, MT6366_AFE_DCCLK_CFG0, 0x2061u)) return 0;
-  if (!PmicWrite(ops, st, MT6366_AFE_DCCLK_CFG1, 0x0100u)) return 0;
+  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON11, 0x0400u, 0x0400u)) return 0;
 
   /* 3. ADC power supply (mt_adc_supply_event: disjoint bits 0x2500 on AUDDEC_ANA_CON14) */
   if (!PmicUpdate(ops, st, MT6366_AUDDEC_ANA_CON13, 0x0020u, 0x0020u)) return 0;
@@ -1048,18 +1046,19 @@ int MtkAw87391AudioCodecEnableMic(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st,
   if (!PmicUpdate(ops, st, MT6366_AUDDEC_ANA_CON14, 0x2500u, 0x0100u)) return 0;
   if (!PmicUpdate(ops, st, MT6366_AUDDEC_ANA_CON14, 0x2500u, 0x2500u)) return 0;
 
-  /* 4. MICBIAS0 enable (powers Main Mic AIN2 & Sub Mic AIN0, mt6358_amic_enable) */
+  /* 4. MICBIAS0 enable (powers Main Mic AIN0 & Sub Mic AIN2, mt6358_amic_enable) */
   if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON9, 0xFF00u, 0x0000u)) return 0;
   if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON9, 0x00FFu, 0x0021u)) return 0;
 
-  /* 5. Left PGA/ADC = AIN0 (Main Mic), Right PGA/ADC = AIN2 (Sub Mic), DCC mode (0.dts mic-type=1)
-   *    Verbatim mt6358_codec_probe (bit 1 DCCEN=1) + mt6358_amic_enable (bit 2 precharge -> 150us -> clear). */
-  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON0, 0x0002u, 0x0002u)) return 0;
-  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON1, 0x0002u, 0x0002u)) return 0;
+  /* 5. Left PGA/ADC = AIN0 (Main Mic), Right PGA/ADC = AIN2 (Sub Mic), ACC mode (0.dts mic-type=1)
+   *    Verbatim snd-soc-mt6366.ko mt6358_codec_probe + mt6358_amic_enable:
+   *    mic-type=1 (ACC) MUST keep DCCEN (bit 1) = 0 and DCC precharge (bit 2) = 0! */
+  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON0, 0x0002u, 0x0000u)) return 0;
+  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON1, 0x0002u, 0x0000u)) return 0;
   if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON0, 0x0700u, (uint16_t)((uint16_t)g << 8))) return 0;
   if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON1, 0x0700u, (uint16_t)((uint16_t)g << 8))) return 0;
-  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON0, 0xF8FDu, 0x0004u)) return 0;
-  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON1, 0xF8FDu, 0x0004u)) return 0;
+  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON0, 0xF8FDu, 0x0000u)) return 0;
+  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON1, 0xF8FDu, 0x0000u)) return 0;
 
   /* Select AIN0 (1) on Left PGA, AIN2 (3) on Right PGA (audio_device.xml builtin_Mic_DualMic) */
   if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON0, 0x00C0u, (uint16_t)(MT6366_PGA_MUX_AIN0 << 6))) return 0;
@@ -1072,11 +1071,6 @@ int MtkAw87391AudioCodecEnableMic(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st,
   DelayUs(ops, 1050u);
   if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON0, 0x1000u, 0x1000u)) return 0;
   if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON1, 0x1000u, 0x1000u)) return 0;
-
-  /* Release DCC precharge after 150us (exact mt6358_amic_enable fa3c..faa0) */
-  DelayUs(ops, 150u);
-  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON0, 0x0004u, 0x0000u)) return 0;
-  if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON1, 0x0004u, 0x0000u)) return 0;
   if (!PmicUpdate(ops, st, MT6366_AUDENC_ANA_CON3, 0x1000u, 0x0000u)) return 0;
 
   /* Saturation check & recovery on AUDENC_ANA_CON12 (exact mt6358_amic_enable) */
@@ -1521,7 +1515,7 @@ void MtkAw87391AudioSramReadRingScaled16(const MTK_AUDIO_OPS *ops,
                                    uint32_t sram_read_offset,
                                    int16_t *dst_pcm,
                                    uint32_t byte_count,
-                                   uint16_t gain_q15,
+                                   uint32_t gain_q15,
                                    uint8_t muted) {
   uint32_t frames;
   uint32_t i;

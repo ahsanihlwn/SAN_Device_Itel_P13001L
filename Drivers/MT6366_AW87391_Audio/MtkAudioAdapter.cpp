@@ -140,10 +140,10 @@ CMtkAw87391AudioAdapter::CMtkAw87391AudioAdapter(PUNKNOWN UnknownOuter)
       m_VolumeDbFixed(0),
       m_GainQ15(32768),
       m_Muted(0),
-      m_MicVolumeDbFixed(12 * 65536),
-      m_MicGainQ15(32768),
+      m_MicVolumeDbFixed(0),
+      m_MicGainQ15(65536),
       m_MicMuted(0),
-      m_MicPgaGainIdx(MT6366_MIC_PGA_GAIN_12DB) {
+      m_MicPgaGainIdx(MT6366_MIC_PGA_GAIN_24DB) {
   KeInitializeMutex(&m_HwMutex, 0);
   KeInitializeSpinLock(&m_StreamLock);
   KeInitializeDpc(&m_IrqDpc, MtkAw87391AudioDpcRoutine, this);
@@ -723,7 +723,7 @@ VOID CMtkAw87391AudioAdapter::DrainCaptureSramLocked() {
                                           : (bufBytes - m_CapLastHwPos + hwPos);
   if (delta == 0u) return;
 
-  uint16_t q15 = (uint16_t)m_MicGainQ15;
+  uint32_t q15 = (uint32_t)m_MicGainQ15;
   uint8_t muted = (uint8_t)(m_MicMuted ? 1u : 0u);
   ULONG firstLen = bufBytes - m_CapLastHwPos;
   if (firstLen > delta) firstLen = delta;
@@ -1036,22 +1036,33 @@ VOID CMtkAw87391AudioAdapter::SetMute(_In_ BOOLEAN Muted) {
 }
 
 VOID CMtkAw87391AudioAdapter::SetMicVolumeDb(_In_ int32_t DbFixed) {
-  if (DbFixed > (24 * 65536)) DbFixed = (24 * 65536);
-  if (DbFixed < -(24 * 65536)) DbFixed = -(24 * 65536);
+  if (DbFixed > 0) DbFixed = 0;
+  if (DbFixed < -(48 * 65536)) DbFixed = -(48 * 65536);
   InterlockedExchange(&m_MicVolumeDbFixed, DbFixed);
 
-  /* Split total gain into coarse 6 dB MT6366 analog PGA step (0..4 => 0..+24 dB)
-   * plus fine digital Q15 trim <= 0 dB so the slider is smooth across -24..+24 dB. */
+  /* Map Windows 0..-48 dB mic slider to +30..-18 dB total capture gain:
+   *   - Analog MT6366 PGA handles 0..+24 dB in 6 dB hardware steps (idx 0..4)
+   *   - Digital Q15 stage supplies up to +6 dB boost (at 0 dB slider) and smooth fine trim
+   *     so default Windows mic level (80-100%) records loud, clear voice without noise-floor loss. */
+  int32_t effDb = DbFixed + (30 * 65536);
   uint8_t pga = 0u;
-  int32_t digitalDb = DbFixed;
-  if (DbFixed > 0) {
-    int32_t step = (DbFixed + (6 * 65536) - 1) / (6 * 65536);
+  uint32_t q15 = 32768u;
+  if (effDb >= (24 * 65536)) {
+    pga = MT6366_MIC_PGA_GAIN_24DB;
+    /* +0..+6 dB digital boost: 65536 = +6 dB (2.0x), computed via 2.0 * 10^((boost-6)/20) */
+    int32_t boostRem = effDb - (30 * 65536); /* -6..0 dB */
+    q15 = (uint32_t)MtkAw87391AudioDbFixedToQ15(boostRem) * 2u;
+  } else if (effDb > 0) {
+    int32_t step = (effDb + (6 * 65536) - 1) / (6 * 65536);
     if (step > 4) step = 4;
     pga = (uint8_t)step;
-    digitalDb = DbFixed - (step * 6 * 65536);
+    q15 = (uint32_t)MtkAw87391AudioDbFixedToQ15(effDb - (step * 6 * 65536));
+  } else {
+    pga = 0u;
+    q15 = (uint32_t)MtkAw87391AudioDbFixedToQ15(effDb);
   }
   InterlockedExchange(&m_MicPgaGainIdx, (LONG)pga);
-  InterlockedExchange(&m_MicGainQ15, (LONG)MtkAw87391AudioDbFixedToQ15(digitalDb));
+  InterlockedExchange(&m_MicGainQ15, (LONG)q15);
 
   if (KeGetCurrentIrql() == PASSIVE_LEVEL) {
     KeWaitForSingleObject(&m_HwMutex, Executive, KernelMode, FALSE, NULL);

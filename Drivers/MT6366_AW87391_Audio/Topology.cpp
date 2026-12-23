@@ -335,8 +335,8 @@ static NTSTATUS TopoPropertyVolume(_In_ PPCPROPERTY_REQUEST PropertyRequest) {
                    KSPROPERTY_MEMBER_FLAG_BASICSUPPORT_UNIFORM;
       PKSPROPERTY_STEPPING_LONG step = (PKSPROPERTY_STEPPING_LONG)(hdr + 1);
       step->SteppingDelta = 32768; /* 0.5 dB */
-      step->Bounds.SignedMinimum = isMic ? -(24 * 65536) : -(64 * 65536);
-      step->Bounds.SignedMaximum = isMic ? (24 * 65536) : 0;
+      step->Bounds.SignedMinimum = isMic ? -(48 * 65536) : -(64 * 65536);
+      step->Bounds.SignedMaximum = 0;
       PropertyRequest->ValueSize = totalLen;
     } else {
       PropertyRequest->ValueSize = sizeof(KSPROPERTY_DESCRIPTION);
