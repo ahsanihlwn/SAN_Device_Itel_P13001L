@@ -128,3 +128,20 @@ stage       = "full_os"
 source      = "MT6789/Windows/build/MT6789_Gen97_Modem"
 inf         = "MtkGen97Modem.inf"
 description = "MT6789 Gen97 Dual-SIM DSSA 4G LTE Modem (ACPI\\SANI0009)."
+
+# --- RUNTIME FIRMWARE BLOBS & COMPANION SERVICES ---
+# User-extracted from stock vendor_a/firmware/ (NOT distributed in this repo).
+[[firmware_file]]
+name        = "MT6631_WiFi_RAM_FW"
+source      = "@WORKSPACE/LocalFirmware/WIFI_RAM_CODE_soc2_2_1d_1.bin"
+target_rel  = "Windows/System32/drivers/MtkWifi6631Fw.bin"
+optional    = true
+description = "Device-extracted MT6631 Wi-Fi RAM firmware required by MtkWifi6631.sys."
+
+[[firmware_file]]
+name         = "MT6789_Modem_FSD"
+source       = "@FINAL_DRIVER/MT6789/Windows/build/MT6789_Gen97_Modem/mtkfsd.exe"
+target_rel   = "Windows/SAN_I/Tools/mtkfsd.exe"
+startup_task = "SAN-I Modem FSD"
+optional     = true
+description  = "Read-only UFS CCCI_FS daemon serving modem NV/SIM calibration for 4G LTE."
