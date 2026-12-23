@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: BSD-2-Clause-Patent
- * Stock-derived MT6789 (MT6789 Helio G99 Gen97 MD1) Integrated LTE Modem
+ * Stock-derived MediaTek MT6789 Gen97 MD1 Integrated LTE Modem
  * & Dual-SIM ACPI SSDT for Windows 11 ARM64 MbbCx 1.0 driver
  * (ACPI\SANI0009 -> MtkGen97Modem.sys).
  *

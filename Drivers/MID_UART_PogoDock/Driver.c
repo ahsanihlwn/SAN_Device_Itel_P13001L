@@ -199,16 +199,29 @@ VOID SetFeature(PVOID Client,VHFOPERATIONHANDLE Handle,PVOID Operation,PHID_XFER
 }
 
 NTSTATUS Prepare(WDFDEVICE Device,WDFCMRESLIST Raw,WDFCMRESLIST Translated) {
-  MID_POGO_CONTEXT *C=Context(Device);PHYSICAL_ADDRESS Base;
-  UNREFERENCED_PARAMETER(Raw);UNREFERENCED_PARAMETER(Translated);
+  MID_POGO_CONTEXT *C=Context(Device);PHYSICAL_ADDRESS Base;ULONG Count,I,Len=0x1000;
+  BOOLEAN HasAcpiMem=FALSE;
+  UNREFERENCED_PARAMETER(Raw);
   if (!C->Status.HardwareMode) return STATUS_SUCCESS;
   if (!BoardMatches()) return STATUS_NOT_SUPPORTED;
   Base.QuadPart=0x11004000;
-  C->Uart=MmMapIoSpace(Base,0x1000,MmNonCached);
+  if (Translated) {
+    Count=WdfCmResourceListGetCount(Translated);
+    for (I=0;I<Count;++I) {
+      PCM_PARTIAL_RESOURCE_DESCRIPTOR Desc=WdfCmResourceListGetDescriptor(Translated,I);
+      if (Desc && Desc->Type==CmResourceTypeMemory) {
+        if (Desc->u.Memory.Start.QuadPart==0x11004000 && Desc->u.Memory.Length>=0x1000) {
+          Base=Desc->u.Memory.Start;Len=Desc->u.Memory.Length;HasAcpiMem=TRUE;break;
+        }
+      }
+    }
+    if (Count>0 && !HasAcpiMem) return STATUS_DEVICE_CONFIGURATION_ERROR;
+  }
+  C->Uart=MmMapIoSpace(Base,Len,MmNonCached);
   if (!C->Uart) return STATUS_INSUFFICIENT_RESOURCES;
   /* EFI left UART2 in eight-bit mode. Preserve inherited baud/pin/power setup. */
   if ((READ_REGISTER_ULONG((PULONG)(C->Uart+0x0c))&0xff)!=3) {
-    MmUnmapIoSpace(C->Uart,0x1000);C->Uart=NULL;return STATUS_DEVICE_NOT_READY;
+    MmUnmapIoSpace(C->Uart,Len);C->Uart=NULL;return STATUS_DEVICE_NOT_READY;
   }
   return STATUS_SUCCESS;
 }

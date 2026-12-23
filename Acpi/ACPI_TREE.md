@@ -12,6 +12,7 @@ flowchart TD
     ROOT --> GPU["GPU0 (SANI0062 / SANI0004)<br/>ARM Mali-G57 MC2 + OVL0/DSI0/M4U/GCE"]
     ROOT --> DPW["DPW0 (SANI000B)<br/>DISP PWM Backlight & Physical Buttons"]
     ROOT --> TCH["TCH0 (SANI0001)<br/>FocalTech FT8205 SPI0 Touch & Pen"]
+    ROOT --> POGO["POGO (SANI000F)<br/>MID UART2 Magnetic Pogo Keyboard & Trackpad"]
     ROOT --> BAT["BAT0 (SANI0005)<br/>MT6366 PMIC PWRAP + SC89890H Charger"]
     ROOT --> AUD["AUD0 (SANI0008)<br/>MT6366 + AW87391 Quad Speakers & Mic"]
     ROOT --> CAM["CAM0 (SANI000E)<br/>ISP6s Dual Camera (HI1333 + S5K4HAYX)"]
@@ -35,6 +36,7 @@ Every ASL file in this directory compiles cleanly with ACPICA `iasl` (zero error
 | [`MaliGpu.asl`](MaliGpu.asl) + [`MaliGpuDisplay.asl`](MaliGpuDisplay.asl) | `GPU0` | `SANI0004` / `SANI0062` | ARM Mali-G57 MC2 + DISP OVL0/DSI0 + FHCTL | `0x13000000`, `0x14000000..0x14013000` | Mali Job/MMU/GPU IRQs | **Started** |
 | [`DisplayPower.asl`](DisplayPower.asl) | `DPW0` | `SANI000B` | Display Backlight PWM & Physical Buttons | `0x1100E000` / PWM & GPIO | Polled/VHF | **Started** |
 | [`FocalTechTouch.asl`](FocalTechTouch.asl) | `TCH0` | `SANI0001` | FocalTech FT8205 SPI Touch & Pen | SPI0 `0x1100A000` (volatile SRAM FW via UEFI) | Polled/VHF | **Started** |
+| [`PogoDock.asl`](PogoDock.asl) | `POGO` | `SANI000F` | MID UART Magnetic Pogo Keyboard & Trackpad Dock | UART2 `0x11004000` (`0x1000`) | Polled/VHF | **Started** |
 | [`Battery.asl`](Battery.asl) | `BAT0` | `SANI0005` | MT6366 PMIC PWRAP + SC89890H Charger | PWRAP `0x10026000`, I2C5 `0x11017000` | Polled | **Started** |
 | [`Audio.asl`](Audio.asl) | `AUD0` | `SANI0008` | MT6366 Audio + AW87391 Amps + I2C6 Proxy | AFE `0x11210000`, SRAM `0x11212000`, I2C6 | `266` | **Started** |
 | [`CamSys.asl`](CamSys.asl) | `CAM0` | `SANI000E` | ISP6s Dual Camera (`HI1333` Rear + `S5K4HAYX` Front) | CAMSV / SENINF / CSI / I2C2 & I2C4 | `383`, `391`, `392` | **Started** |

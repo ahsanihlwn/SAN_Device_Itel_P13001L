@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compile all 16 verified ASL tables in SAN_Device_Itel_P13001L/Acpi into build_aml/*.aml
+# Compile all 17 verified ASL tables in SAN_Device_Itel_P13001L/Acpi into build_aml/*.aml
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,4 +41,4 @@ for f in "$SCRIPT_DIR"/*.asl; do
   esac
 done
 
-echo "All 16 ACPI tables compiled cleanly into: $OUT_DIR"
+echo "All 17 ACPI tables compiled cleanly into: $OUT_DIR"

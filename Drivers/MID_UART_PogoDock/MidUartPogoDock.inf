@@ -6,7 +6,7 @@ Signature   = "$WINDOWS NT$"
 Class       = HIDClass
 ClassGuid   = {745A17A0-74D3-11D0-B6FE-00A0C90F57DA}
 Provider    = %Provider%
-DriverVer   = 12/09/2026,0.0.0.114
+DriverVer   = 12/23/2026,0.0.0.115
 CatalogFile = MidUartPogoDock.cat
 PnpLockdown = 1
 
@@ -14,6 +14,7 @@ PnpLockdown = 1
 %Provider% = Models,NTarm64
 
 [Models.NTarm64]
+%Device% = Install,ACPI\SANI000F
 %Device% = Install,ROOT\MIDUARTPOGO
 
 [DestinationDirs]

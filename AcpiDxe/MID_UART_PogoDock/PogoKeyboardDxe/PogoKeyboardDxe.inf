@@ -1,6 +1,6 @@
 [Defines]
   INF_VERSION = 0x00010005
-  BASE_NAME = MidUartPogoKeyboardDxe
+  BASE_NAME = P13001LPogoKeyboardDxe
   FILE_GUID = D6D0FB39-CA89-4459-9A0A-E857F3E0E4EA
   MODULE_TYPE = DXE_DRIVER
   ENTRY_POINT = PogoKeyboardEntry
@@ -14,7 +14,7 @@
   MdePkg/MdePkg.dec
   EmbeddedPkg/EmbeddedPkg.dec
   ShellPkg/ShellPkg.dec
-  Mt6789Pkg/Mt6789Pkg.dec
+  P13001LPkg/P13001LPkg.dec
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
@@ -29,11 +29,12 @@
   UefiRuntimeServicesTableLib
   UefiDriverEntryPoint
 [Guids]
-  gMt6789BootInfoHobGuid
+  gP13001LBootInfoHobGuid
   gEfiEventExitBootServicesGuid
   gEfiEventReadyToBootGuid
   gShellVariableGuid
 [Protocols]
+  gEfiAcpiTableProtocolGuid
   gEfiDevicePathProtocolGuid
   gEfiSimpleTextInProtocolGuid
   gEfiSimpleTextInputExProtocolGuid

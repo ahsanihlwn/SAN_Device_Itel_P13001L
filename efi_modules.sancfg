@@ -91,7 +91,8 @@ kind        = "dxe_efi"
 source      = "@FINAL_DRIVER/P13001L/ACPI/build/MID_UART_PogoDock/MidUartPogoDxe.efi"
 guid        = "D6D0FB39-CA89-4459-9A0A-E857F3E0E4EA"
 enabled     = true
-description = "Preboot MID UART Pogo dock keyboard & trackpad input driver."
+acpi_hid    = "SANI000F"
+description = "Preboot MID UART Pogo dock keyboard/trackpad driver + ACPI\\SANI000F SSDT provider."
 
 [[module]]
 name        = "TouchBootDxeCandidate"

@@ -48,7 +48,7 @@ name        = "MID_UART_PogoDock"
 stage       = "boot_critical"
 source      = "P13001L/Windows/build/MID_UART_PogoDock"
 inf         = "MidUartPogoDock.inf"
-description = "MID UART Magnetic Pogo Keyboard & Trackpad Dock (ROOT\\MIDUARTPOGO)."
+description = "MID UART Magnetic Pogo Keyboard & Trackpad Dock (ACPI\\SANI000F / ROOT\\MIDUARTPOGO)."
 
 [[driver]]
 name        = "MT6789_MUSB20_Host"
@@ -129,7 +129,14 @@ source      = "MT6789/Windows/build/MT6789_Gen97_Modem"
 inf         = "MtkGen97Modem.inf"
 description = "MT6789 Gen97 Dual-SIM DSSA 4G LTE Modem (ACPI\\SANI0009)."
 
-# --- RUNTIME FIRMWARE BLOBS & COMPANION SERVICES ---
+[[driver]]
+name        = "RennsProtocol_Display"
+stage       = "full_os"
+source      = "MT6789/Windows/build/RennsProtocol_Display"
+inf         = "RennsDisplay.inf"
+description = "RennsProtocol USB 2.0 External Display Adapter (UMDF/IddCx)."
+
+# --- RUNTIME FIRMWARE BLOBS & COMPANION SERVICES / DIAGNOSTIC TOOLS ---
 # User-extracted from stock vendor_a/firmware/ (NOT distributed in this repo).
 [[firmware_file]]
 name        = "MT6631_WiFi_RAM_FW"
@@ -145,3 +152,80 @@ target_rel   = "Windows/SAN_I/Tools/mtkfsd.exe"
 startup_task = "SAN-I Modem FSD"
 optional     = true
 description  = "Read-only UFS CCCI_FS daemon serving modem NV/SIM calibration for 4G LTE."
+
+[[firmware_file]]
+name        = "MT6789_Modem_Stat"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6789_Gen97_Modem/mtkmdstat.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkmdstat.exe"
+optional    = true
+description = "MT6789 4G LTE Modem & SIM status CLI."
+
+[[firmware_file]]
+name        = "MT6789_USB_Ctl"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6789_MUSB20_Host/mtkusbctl.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkusbctl.exe"
+optional    = true
+description = "MT6789 USB2 OTG Host & Type-C AW35615 status/control CLI."
+
+[[firmware_file]]
+name        = "MID_Pogo_Ctl"
+source      = "@FINAL_DRIVER/P13001L/Windows/build/MID_UART_PogoDock/midpogoctl.exe"
+target_rel  = "Windows/SAN_I/Tools/midpogoctl.exe"
+optional    = true
+description = "MID UART Pogo Keyboard & Trackpad status/diagnostic CLI."
+
+[[firmware_file]]
+name        = "MT6366_Battery_Stat"
+source      = "@FINAL_DRIVER/P13001L/Windows/build/MT6366_SC89890H_Battery/mtkbatstat.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkbatstat.exe"
+optional    = true
+description = "MT6366 PMIC Battery & SC89890H Charger status/policy CLI."
+
+[[firmware_file]]
+name        = "MT6366_Audio_Stat"
+source      = "@FINAL_DRIVER/P13001L/Windows/build/MT6366_AW87391_Audio/mtkaudstat.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkaudstat.exe"
+optional    = true
+description = "MT6366 & AW87391 Quad Speakers + Mic status CLI."
+
+[[firmware_file]]
+name        = "MT6789_Camera_Stat"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6789_ISP6s_CamSys/mtkcamstat.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkcamstat.exe"
+optional    = true
+description = "MT6789 ISP6s Dual Camera status CLI."
+
+[[firmware_file]]
+name        = "MT6631_BT_Stat"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6631_Bluetooth/mtkbtstat.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkbtstat.exe"
+optional    = true
+description = "MT6631 Bluetooth 5.4 status CLI."
+
+[[firmware_file]]
+name        = "MT6631_WiFi_Stat"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6631_WiFi/mtkwifistat.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkwifistat.exe"
+optional    = true
+description = "MT6631 Wi-Fi Gen4m status CLI."
+
+[[firmware_file]]
+name        = "MT6789_CPUFreq_Stat"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6789_CPUFreq/mtkcpustat.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkcpustat.exe"
+optional    = true
+description = "MT6789 CPUFreq governor status CLI."
+
+[[firmware_file]]
+name        = "MT6789_DispPwm_Ctl"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6789_DISP_PWM_Buttons/mtkdispctl.exe"
+target_rel  = "Windows/SAN_I/Tools/mtkdispctl.exe"
+optional    = true
+description = "MT6789 Display Backlight PWM & Buttons CLI."
+
+[[firmware_file]]
+name        = "RennsDisplay_Bridge"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/RennsProtocol_Display/RennsDisplayBridge.exe"
+target_rel  = "Windows/SAN_I/Tools/RennsDisplayBridge.exe"
+optional    = true
+description = "RennsProtocol USB 2.0 External Display companion bridge."
