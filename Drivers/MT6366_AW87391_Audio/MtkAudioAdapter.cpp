@@ -1296,9 +1296,19 @@ NTSTATUS CMtkAw87391AudioAdapter::TransferAw35615I2c6(_In_ const MTK_AUD_AW35615
   }
 
   KeWaitForSingleObject(&m_HwMutex, Executive, KernelMode, FALSE, NULL);
-  if (!m_Started || m_PowerState != PowerDeviceD0 || !m_I2c6Va || !m_ImpcVa) {
+  /* Do NOT gate on m_PowerState == PowerDeviceD0: Windows PortCls automatically
+   * idles audio adapters to D3 after ~10-30s of silence while leaving I2C6,
+   * IMP_IIC_WRAP_C, and TOPCKGEN mapped and powered. Rejecting D3 calls starves
+   * MtkMusb20Host AW35615 Type-C CC/DRP polling and breaks USB hot-plug! */
+  if (!m_Started || !m_I2c6Va || !m_ImpcVa) {
     KeReleaseMutex(&m_HwMutex, FALSE);
     return STATUS_DEVICE_NOT_READY;
+  }
+
+  /* Ensure TOPCKGEN I2C root clock is ungated even when Audio is idle in D3 */
+  if (m_TopckgenVa && m_Ops.mmio_write32) {
+    m_Ops.mmio_write32(m_Ops.ctx, MTK_AUD_REG_TOPCKGEN, MTK_AUD_TOP_CLK_CFG_10_CLR, MTK_AUD_TOP_I2C_PDN);
+    m_Ops.mmio_write32(m_Ops.ctx, MTK_AUD_REG_TOPCKGEN, MTK_AUD_TOP_CLK_CFG_UPDATE1, MTK_AUD_TOP_I2C_UPD1);
   }
 
   if (Req->IsWrite) {
