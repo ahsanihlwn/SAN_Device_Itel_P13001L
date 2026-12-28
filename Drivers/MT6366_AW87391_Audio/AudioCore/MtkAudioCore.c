@@ -336,6 +336,22 @@ static void EnableApll(const MTK_AUDIO_OPS *ops, uint8_t is_apll2, uint32_t targ
   DelayUs(ops, 30u);
 }
 
+/* Exact MT6789 clk-pll.c mtk_pll_unprepare for APLL1/APLL2 (flags=0, no RST_BAR):
+ * 1. Clear tuner enable in AP_PLL_CON3
+ * 2. Clear PLL EN in APLL{1,2}_CON0
+ * 3. Assert ISO_EN in APLL{1,2}_CON4
+ * 4. Clear PWR_ON in APLL{1,2}_CON4 */
+static void DisableApll(const MTK_AUDIO_OPS *ops, uint8_t is_apll2) {
+  uint32_t con0 = is_apll2 ? MTK_AUD_APMIXED_APLL2_CON0 : MTK_AUD_APMIXED_APLL1_CON0;
+  uint32_t con4 = is_apll2 ? MTK_AUD_APMIXED_APLL2_CON4 : MTK_AUD_APMIXED_APLL1_CON4;
+  uint32_t tun_bit = is_apll2 ? MTK_AUD_APMIXED_APLL2_TUNER_EN : MTK_AUD_APMIXED_APLL1_TUNER_EN;
+
+  U32(ops, MTK_AUD_REG_APMIXED, MTK_AUD_APMIXED_AP_PLL_CON3, tun_bit, 0u);
+  U32(ops, MTK_AUD_REG_APMIXED, con0, MTK_AUD_PLL_CON0_EN, 0u);
+  U32(ops, MTK_AUD_REG_APMIXED, con4, MTK_AUD_PLL_CON4_ISO_EN, MTK_AUD_PLL_CON4_ISO_EN);
+  U32(ops, MTK_AUD_REG_APMIXED, con4, MTK_AUD_PLL_CON4_PWR_ON, 0u);
+}
+
 int MtkAw87391AudioClocksInit(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st, uint32_t sample_rate) {
   uint8_t use_apll2;
   if (!ops || !st || !ops->mmio_read32 || !ops->mmio_write32) return 0;
@@ -411,6 +427,49 @@ int MtkAw87391AudioClocksInit(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st, uin
     U32(ops, MTK_AUD_REG_AFE, MTK_AUD_AFE_HD_ENGEN_ENABLE,
         MTK_AUD_AFE_HD_ENGEN_22M_ON, MTK_AUD_AFE_HD_ENGEN_22M_ON);
   }
+  return 1;
+}
+
+int MtkAw87391AudioClocksDisable(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st) {
+  if (!ops || !st || !ops->mmio_read32 || !ops->mmio_write32) return 0;
+  /* Never gate AFE/APLL clocks while playback or capture DMA is still active. */
+  if (st->afe_running || st->afe_ul_running) return 0;
+
+  /* 1. Turn off AFE master, HD clock engines, and AFE-side APLL tuners. */
+  U32(ops, MTK_AUD_REG_AFE, MTK_AUD_AFE_DAC_CON0, MTK_AUD_AFE_DAC_CON0_AFE_ON, 0u);
+  U32(ops, MTK_AUD_REG_AFE, MTK_AUD_AFE_HD_ENGEN_ENABLE,
+      MTK_AUD_AFE_HD_ENGEN_22M_ON | MTK_AUD_AFE_HD_ENGEN_24M_ON, 0u);
+  U32(ops, MTK_AUD_REG_AFE, MTK_AUD_AFE_APLL1_TUNER_CFG, 0x1u, 0u);
+  U32(ops, MTK_AUD_REG_AFE, MTK_AUD_AFE_APLL2_TUNER_CFG, 0x1u, 0u);
+
+  /* 2. Power down AFE internal functional clocks (active-high PDN bits in AUDIO_TOP_CON0). */
+  U32(ops, MTK_AUD_REG_AFE, MTK_AUD_AFE_AUDIO_TOP_CON0,
+      MTK_AUD_AFE_TOP_CON0_PDN_AFE | MTK_AUD_AFE_TOP_CON0_PDN_22M |
+      MTK_AUD_AFE_TOP_CON0_PDN_24M | MTK_AUD_AFE_TOP_CON0_PDN_APLL1_TUN |
+      MTK_AUD_AFE_TOP_CON0_PDN_APLL2_TUN | MTK_AUD_AFE_TOP_CON0_PDN_ADC |
+      MTK_AUD_AFE_TOP_CON0_PDN_DAC | MTK_AUD_AFE_TOP_CON0_PDN_DAC_PREDIS,
+      MTK_AUD_AFE_TOP_CON0_PDN_AFE | MTK_AUD_AFE_TOP_CON0_PDN_22M |
+      MTK_AUD_AFE_TOP_CON0_PDN_24M | MTK_AUD_AFE_TOP_CON0_PDN_APLL1_TUN |
+      MTK_AUD_AFE_TOP_CON0_PDN_APLL2_TUN | MTK_AUD_AFE_TOP_CON0_PDN_ADC |
+      MTK_AUD_AFE_TOP_CON0_PDN_DAC | MTK_AUD_AFE_TOP_CON0_PDN_DAC_PREDIS);
+
+  /* 3. Gate TOPCKGEN APLL-sourced audio muxes (audio_h, aud_1/2, aud_engen1/2).
+   *    CRITICAL: Never touch CLK_CFG_10 (I2C_PDN) or IMP_IIC_WRAP_C (I2C6) so the
+   *    AW35615 Type-C CC/DRP proxy stays operational while Audio is in D3. Also keep
+   *    CLK_CFG_7 (audio_sel) & CLK_CFG_8 (aud_intbus_sel) on 26 MHz XO so any later
+   *    AFE register read can never trigger an AXI bus hang / ARM64 SError. */
+  W32(ops, MTK_AUD_REG_TOPCKGEN, MTK_AUD_TOP_CLK_CFG_15_SET, MTK_AUD_TOP_AUDIO_H_PDN);
+  W32(ops, MTK_AUD_REG_TOPCKGEN, MTK_AUD_TOP_CLK_CFG_13_SET,
+      MTK_AUD_TOP_AUD_1_PDN | MTK_AUD_TOP_AUD_2_PDN);
+  W32(ops, MTK_AUD_REG_TOPCKGEN, MTK_AUD_TOP_CLK_CFG_12_SET,
+      MTK_AUD_TOP_AUD_ENGEN1_PDN | MTK_AUD_TOP_AUD_ENGEN2_PDN);
+  W32(ops, MTK_AUD_REG_TOPCKGEN, MTK_AUD_TOP_CLK_CFG_UPDATE1,
+      MTK_AUD_TOP_AUDIO_H_UPD1 | MTK_AUD_TOP_AUD_1_UPD1 | MTK_AUD_TOP_AUD_2_UPD1 |
+      MTK_AUD_TOP_AUD_ENGEN1_UPD1 | MTK_AUD_TOP_AUD_ENGEN2_UPD1);
+
+  /* 4. Power down APMIXEDSYS APLL1 (180.6336 MHz) & APLL2 (196.608 MHz). */
+  DisableApll(ops, 0u);
+  DisableApll(ops, 1u);
   return 1;
 }
 

@@ -102,6 +102,7 @@ CMtkAw87391AudioAdapter::CMtkAw87391AudioAdapter(PUNKNOWN UnknownOuter)
       m_DeviceObject(NULL),
       m_Started(FALSE),
       m_PowerState(PowerDeviceD0),
+      m_AudioClocksActive(0),
       m_AfeVa(NULL),
       m_SramVa(NULL),
       m_TopckgenVa(NULL),
@@ -412,6 +413,7 @@ NTSTATUS CMtkAw87391AudioAdapter::StartHardware(_In_ PDEVICE_OBJECT DeviceObject
 
   /* Bring up 48 kHz APLL2 + TOPCKGEN + IMP_IIC_WRAP_C I2C6 + AFE core + probe AW87559 */
   (void)MtkAw87391AudioClocksInit(&m_Ops, &m_State, 48000u);
+  InterlockedExchange(&m_AudioClocksActive, 1);
   (void)MtkAw87391AudioAfeInitCore(&m_Ops, &m_State);
   MtkAw87391AudioSramZero(&m_Ops, 0u, MTK_AUD_SRAM_SIZE);
   (void)MtkAw87391AudioAmpsProbe(&m_Ops, &m_State);
@@ -470,7 +472,7 @@ VOID CMtkAw87391AudioAdapter::StopHardware() {
   KeFlushQueuedDpcs();
 
   KeWaitForSingleObject(&m_HwMutex, Executive, KernelMode, FALSE, NULL);
-  if (m_AfeVa) {
+  if (m_AfeVa && InterlockedCompareExchange(&m_AudioClocksActive, 0, 0) != 0) {
     (void)MtkAw87391AudioAfeSineGenSet(&m_Ops, &m_State, 0u);
     (void)MtkAw87391AudioAfeStopDl1(&m_Ops, &m_State);
     (void)MtkAw87391AudioAfeStopVul12(&m_Ops, &m_State);
@@ -483,6 +485,10 @@ VOID CMtkAw87391AudioAdapter::StopHardware() {
   }
   if (m_State.codec_enabled) {
     (void)MtkAw87391AudioCodecDisableDualSpk(&m_Ops, &m_State);
+  }
+  if (m_AfeVa && m_TopckgenVa && m_ApmixedVa[PllRegisters] &&
+      InterlockedExchange(&m_AudioClocksActive, 0) != 0) {
+    (void)MtkAw87391AudioClocksDisable(&m_Ops, &m_State);
   }
   DisconnectBatteryProxyLocked();
   KeReleaseMutex(&m_HwMutex, FALSE);
@@ -508,10 +514,18 @@ STDMETHODIMP_(void) CMtkAw87391AudioAdapter::PowerChangeState(_In_ POWER_STATE N
   if (target != PowerDeviceD0) {
     (void)SetStreamRunning(FALSE);
     (void)SetCaptureStreamRunning(FALSE);
+    KeWaitForSingleObject(&m_HwMutex, Executive, KernelMode, FALSE, NULL);
+    if (!m_SineGenActive && !m_State.afe_running && !m_State.afe_ul_running &&
+        m_AfeVa && m_TopckgenVa && m_ApmixedVa[PllRegisters]) {
+      InterlockedExchange(&m_AudioClocksActive, 0);
+      (void)MtkAw87391AudioClocksDisable(&m_Ops, &m_State);
+    }
+    KeReleaseMutex(&m_HwMutex, FALSE);
     m_PowerState = target;
   } else {
     KeWaitForSingleObject(&m_HwMutex, Executive, KernelMode, FALSE, NULL);
     (void)MtkAw87391AudioClocksInit(&m_Ops, &m_State, m_SampleRate);
+    InterlockedExchange(&m_AudioClocksActive, 1);
     (void)MtkAw87391AudioAfeInitCore(&m_Ops, &m_State);
     KeReleaseMutex(&m_HwMutex, FALSE);
     m_PowerState = PowerDeviceD0;
@@ -596,6 +610,7 @@ NTSTATUS CMtkAw87391AudioAdapter::SetStreamRunning(_In_ BOOLEAN Running) {
 
     /* Ensure AFE clocks & core are active for this rate (don't reset UL if running!) */
     (void)MtkAw87391AudioClocksInit(&m_Ops, &m_State, sampleRate);
+    InterlockedExchange(&m_AudioClocksActive, 1);
     if (!m_State.afe_ul_running) {
       (void)MtkAw87391AudioAfeInitCore(&m_Ops, &m_State);
     }
@@ -639,7 +654,8 @@ NTSTATUS CMtkAw87391AudioAdapter::SetStreamRunning(_In_ BOOLEAN Running) {
     m_StreamRunning = FALSE;
     KeReleaseSpinLock(&m_StreamLock, oldIrql);
 
-    if (m_AfeVa && !m_SineGenActive) {
+    if (m_AfeVa && !m_SineGenActive &&
+        InterlockedCompareExchange(&m_AudioClocksActive, 0, 0) != 0) {
       (void)MtkAw87391AudioAfeStopDl1(&m_Ops, &m_State);
       MtkAw87391AudioSramZero(&m_Ops, MTK_AUD_DL_SRAM_OFFSET, MTK_AUD_DL_SRAM_MAX);
     }
@@ -802,6 +818,7 @@ NTSTATUS CMtkAw87391AudioAdapter::SetCaptureStreamRunning(_In_ BOOLEAN Running) 
 
     /* Ensure AFE clocks & core are active (do NOT reset DL1 if playback is running!) */
     (void)MtkAw87391AudioClocksInit(&m_Ops, &m_State, sampleRate);
+    InterlockedExchange(&m_AudioClocksActive, 1);
     if (!m_State.afe_running) {
       (void)MtkAw87391AudioAfeInitCore(&m_Ops, &m_State);
     }
@@ -835,7 +852,8 @@ NTSTATUS CMtkAw87391AudioAdapter::SetCaptureStreamRunning(_In_ BOOLEAN Running) 
     m_CapStreamRunning = FALSE;
     KeReleaseSpinLock(&m_StreamLock, oldIrql);
 
-    if (m_AfeVa && m_State.afe_ul_running) {
+    if (m_AfeVa && m_State.afe_ul_running &&
+        InterlockedCompareExchange(&m_AudioClocksActive, 0, 0) != 0) {
       (void)MtkAw87391AudioAfeStopVul12(&m_Ops, &m_State);
       MtkAw87391AudioSramZero(&m_Ops, MTK_AUD_UL_SRAM_OFFSET, MTK_AUD_UL_SRAM_MAX);
     }
@@ -902,7 +920,7 @@ VOID CMtkAw87391AudioAdapter::QueryCaptureStreamPosition(_Out_ ULONGLONG *PlayOf
 /* ==================== ISR & DPC ==================== */
 
 BOOLEAN CMtkAw87391AudioAdapter::OnInterrupt() {
-  if (!m_AfeVa) return FALSE;
+  if (!m_AfeVa || InterlockedCompareExchange(&m_AudioClocksActive, 0, 0) == 0) return FALSE;
   uint32_t mcu = MtkAw87391AudioAfeAckIrq0(&m_Ops, &m_State);
   if (mcu == 0u) return FALSE;
   if (mcu & MTK_AUD_AFE_IRQ0_BIT) InterlockedIncrement(&m_IrqCount);
@@ -1106,6 +1124,7 @@ NTSTATUS CMtkAw87391AudioAdapter::RunMicHardwareTest(_In_ const MTK_AUD_MIC_TEST
   irqBefore = (ULONG)m_UlIrqCount;
 
   (void)MtkAw87391AudioClocksInit(&m_Ops, &m_State, 48000u);
+  InterlockedExchange(&m_AudioClocksActive, 1);
   if (!m_State.afe_running) {
     (void)MtkAw87391AudioAfeInitCore(&m_Ops, &m_State);
   }
@@ -1204,6 +1223,7 @@ NTSTATUS CMtkAw87391AudioAdapter::SetSineGen(_In_ BOOLEAN Enable) {
   KeWaitForSingleObject(&m_HwMutex, Executive, KernelMode, FALSE, NULL);
   if (Enable) {
     (void)MtkAw87391AudioClocksInit(&m_Ops, &m_State, 48000u);
+    InterlockedExchange(&m_AudioClocksActive, 1);
     (void)MtkAw87391AudioAfeInitCore(&m_Ops, &m_State);
     if (!m_State.codec_enabled) {
       (void)MtkAw87391AudioCodecEnableDualSpk(&m_Ops, &m_State, MT6366_DL_GAIN_0DB);
@@ -1214,7 +1234,9 @@ NTSTATUS CMtkAw87391AudioAdapter::SetSineGen(_In_ BOOLEAN Enable) {
     (void)MtkAw87391AudioAfeSineGenSet(&m_Ops, &m_State, 1u);
     m_SineGenActive = TRUE;
   } else {
-    (void)MtkAw87391AudioAfeSineGenSet(&m_Ops, &m_State, 0u);
+    if (m_AfeVa && InterlockedCompareExchange(&m_AudioClocksActive, 0, 0) != 0) {
+      (void)MtkAw87391AudioAfeSineGenSet(&m_Ops, &m_State, 0u);
+    }
     m_SineGenActive = FALSE;
     if (!m_StreamRunning) {
       if (m_State.amps_enabled) (void)MtkAw87391AudioAmpsDisable(&m_Ops, &m_State);
@@ -1272,7 +1294,7 @@ VOID CMtkAw87391AudioAdapter::FillTelemetry(_Out_ MTK_AUD_TELEMETRY *Out) {
   Out->TotalCapBytes = m_TotalCapBytes;
   KeReleaseSpinLock(&m_StreamLock, oldIrql);
 
-  if (m_AfeVa) {
+  if (m_AfeVa && InterlockedCompareExchange(&m_AudioClocksActive, 0, 0) != 0) {
     Out->LiveDl1PosBytes = MtkAw87391AudioAfeGetDl1PositionBytes(&m_Ops, &m_State);
     Out->LiveVul12PosBytes = MtkAw87391AudioAfeGetVul12PositionBytes(&m_Ops, &m_State);
     Out->RegAfeDacCon0 = MmioRead32(MTK_AUD_REG_AFE, MTK_AUD_AFE_DAC_CON0);

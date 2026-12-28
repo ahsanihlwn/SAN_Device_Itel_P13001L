@@ -14,10 +14,15 @@
 #include "Core/MtkSpiFrameProbe.h"
 
 typedef struct {
- VHFHANDLE Vhf;WDFTIMER Timer;WDFSPINLOCK StatusLock;PUCHAR Spi;ULONG SpiLength;
+ VHFHANDLE Vhf;WDFTIMER Timer;WDFWORKITEM PowerWork;WDFSPINLOCK StatusLock;PUCHAR Spi;ULONG SpiLength;
+ PVOID ConsoleCallback;volatile LONG DisplayOff;
  UCHAR Descriptor[FT8205_TOUCH_HID_DESCRIPTOR_MAX];USHORT DescriptorLength;
  FT8205_TOUCH_STATE State;FT8205_PEN_STATE Pen;BOOLEAN Running;ULONG InvalidFrames;FT8205_TOUCH_STATUS Status;
 } FT8205_CONTEXT;
+/* GUID_CONSOLE_DISPLAY_STATE (0=OFF, 1=ON, 2=DIM); never use 0x02731015 (GUID_MONITOR_POWER_ON, 1=ON). */
+static const GUID gTouchConsoleDisplayGuid = {
+ 0x6FE69556U,0x704AU,0x47A0U,{0x8FU,0x24U,0xC2U,0x8DU,0x93U,0x6FU,0xDAU,0x47U}
+};
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(FT8205_CONTEXT,Context);
 DRIVER_INITIALIZE DriverEntry;
 EVT_WDF_DRIVER_DEVICE_ADD AddDevice;
@@ -27,6 +32,7 @@ EVT_WDF_DEVICE_D0_ENTRY D0Entry;
 EVT_WDF_DEVICE_D0_EXIT D0Exit;
 EVT_WDF_OBJECT_CONTEXT_CLEANUP Cleanup;
 EVT_WDF_TIMER Poll;
+EVT_WDF_WORKITEM PowerWork;
 EVT_VHF_ASYNC_OPERATION GetFeature;
 EVT_WDF_IO_QUEUE_IO_DEVICE_CONTROL Ioctl;
 #ifdef FT8205_TOUCH_VM_TEST
@@ -96,9 +102,13 @@ static VOID ProcessFrame(FT8205_CONTEXT *c,const UCHAR rx[MTK_SPI_FRAME_BYTES]){
   if(!FocalTechPenHidRelease(&c->Pen,&pen)){StopOnError(c,8);return;}
   if(pen.Emit){if(!NT_SUCCESS(Submit(c,pen.Report))){StopOnError(c,9);return;}c->Pen=pen.Next;}
   next=c->State;
-  if(FocalTechTouchApplyFrame(&next,&frame,&changes)!=FT8205_TOUCH_OK ||
-     !FocalTechTouchHidPrepare(&c->State,&next,1200,1920,&reports)){StopOnError(c,2);return;}
-  for(i=0;i<reports.Count;i++)if(!NT_SUCCESS(Submit(c,reports.Report[i]))){StopOnError(c,3);return;}
+  if(FocalTechTouchApplyFrame(&next,&frame,&changes)!=FT8205_TOUCH_OK){StopOnError(c,2);return;}
+  /* Never submit empty idle HID reports when no contact is active before or after;
+   * spamming empty reports at 125 Hz resets GetLastInputInfo() and blocks Display OFF / Modern Standby. */
+  if(c->State.ActiveMask || next.ActiveMask){
+   if(!FocalTechTouchHidPrepare(&c->State,&next,1200,1920,&reports)){StopOnError(c,2);return;}
+   for(i=0;i<reports.Count;i++)if(!NT_SUCCESS(Submit(c,reports.Report[i]))){StopOnError(c,3);return;}
+  }
   c->State=next;c->InvalidFrames=0;
  } else if(parse==FT8205_TOUCH_UNSUPPORTED && rx[8]==0xff && rx[9]==0xff && rx[10]==0xff && rx[11]==0xff){
   /* Stock all-FF marker releases slots after a CRC-valid read. */
@@ -127,16 +137,44 @@ static VOID ProcessFrame(FT8205_CONTEXT *c,const UCHAR rx[MTK_SPI_FRAME_BYTES]){
  } else if(parse==FT8205_TOUCH_RECOVERY){StopOnError(c,5);return;}
  else if(++c->InvalidFrames>=3){StopOnError(c,6);return;}
 }
+static BOOLEAN IsDisplaySuspended(FT8205_CONTEXT *c){
+ return (InterlockedCompareExchange(&c->DisplayOff,0,0)!=0)?TRUE:FALSE;
+}
+static NTSTATUS NTAPI OnTouchPowerSetting(_In_ LPCGUID SettingGuid,_In_reads_bytes_(ValueLength) PVOID Value,
+                                          _In_ ULONG ValueLength,_Inout_opt_ PVOID Ctx){
+ FT8205_CONTEXT *c=(FT8205_CONTEXT *)Ctx;ULONG val;LONG next;
+ if(!c||!SettingGuid||!Value||ValueLength<sizeof(ULONG))return STATUS_SUCCESS;
+ val=*(const ULONG *)Value;
+ if(RtlEqualMemory(SettingGuid,&gTouchConsoleDisplayGuid,sizeof(GUID))){
+  next=(val==0U)?1:0;
+  if(InterlockedExchange(&c->DisplayOff,next)!=next && c->PowerWork)WdfWorkItemEnqueue(c->PowerWork);
+ }
+ return STATUS_SUCCESS;
+}
+VOID PowerWork(WDFWORKITEM WorkItem){
+ FT8205_CONTEXT *c=Context(WdfWorkItemGetParentObject(WorkItem));
+ if(!c||!c->Running)return;
+ if(IsDisplaySuspended(c)){
+  FT8205_TOUCH_STATE empty={0};FT8205_HID_FRAMES reports;FT8205_PEN_PREPARED pen;
+  WdfTimerStop(c->Timer,TRUE);
+  if(c->Vhf && c->State.ActiveMask && FocalTechTouchHidPrepare(&c->State,&empty,1200,1920,&reports))Submit(c,reports.Report[0]);
+  if(c->Vhf && FocalTechPenHidRelease(&c->Pen,&pen) && pen.Emit)Submit(c,pen.Report);
+  RtlZeroMemory(&c->State,sizeof(c->State));RtlZeroMemory(&c->Pen,sizeof(c->Pen));
+ } else if(c->Spi){
+  c->InvalidFrames=0;
+  WdfTimerStart(c->Timer,WDF_REL_TIMEOUT_IN_MS(8));
+ }
+}
 VOID Poll(WDFTIMER Timer){
  FT8205_CONTEXT *c=Context(WdfTimerGetParentObject(Timer));MTK_SPI_PROBE_IO io;
  UCHAR rx[MTK_SPI_FRAME_BYTES];MTK_SPI_PROBE_RESULT result;
- if(!c->Running||!c->Spi||!c->Vhf)return;
+ if(!c->Running||!c->Spi||!c->Vhf||IsDisplaySuspended(c))return;
  io=(MTK_SPI_PROBE_IO){SpiRead,SpiWrite,SpiStall,c};
  result=MtkSpiProbeFrame(&io,rx);
  WdfSpinLockAcquire(c->StatusLock);c->Status.Transfers++;c->Status.LastSpi=(ULONG)result;WdfSpinLockRelease(c->StatusLock);
  if(result!=MTK_SPI_PROBE_OK){StopOnError(c,1);return;}
  ProcessFrame(c,rx);
- if(c->Running){
+ if(c->Running && !IsDisplaySuspended(c)){
   ULONG nextMs=(c->State.ActiveMask || c->Pen.InContact)?5u:8u;
   WdfTimerStart(Timer,WDF_REL_TIMEOUT_IN_MS(nextMs));
  }
@@ -183,13 +221,21 @@ NTSTATUS D0Entry(WDFDEVICE Device,WDF_POWER_DEVICE_STATE Previous){
 #ifdef FT8205_TOUCH_VM_TEST
  c->InvalidFrames=0;c->Running=TRUE;WdfSpinLockAcquire(c->StatusLock);c->Status.Running=1;WdfSpinLockRelease(c->StatusLock);return STATUS_SUCCESS;
 #endif
- if(!c->Spi)return STATUS_DEVICE_NOT_READY;c->InvalidFrames=0;c->Running=TRUE;
+ if(!c->Spi)return STATUS_DEVICE_NOT_READY;c->InvalidFrames=0;InterlockedExchange(&c->DisplayOff,0);c->Running=TRUE;
  WdfSpinLockAcquire(c->StatusLock);c->Status.Running=1;WdfSpinLockRelease(c->StatusLock);
- WdfTimerStart(c->Timer,WDF_REL_TIMEOUT_IN_MS(8));return STATUS_SUCCESS;
+ if(!c->ConsoleCallback){
+  (VOID)PoRegisterPowerSettingCallback(WdfDeviceWdmGetDeviceObject(Device),&gTouchConsoleDisplayGuid,
+                                       OnTouchPowerSetting,c,&c->ConsoleCallback);
+ }
+ if(!IsDisplaySuspended(c))WdfTimerStart(c->Timer,WDF_REL_TIMEOUT_IN_MS(8));
+ return STATUS_SUCCESS;
 }
 NTSTATUS D0Exit(WDFDEVICE Device,WDF_POWER_DEVICE_STATE Target){
  FT8205_CONTEXT *c=Context(Device);FT8205_TOUCH_STATE empty={0};FT8205_HID_FRAMES reports;FT8205_PEN_PREPARED pen;UNREFERENCED_PARAMETER(Target);
- c->Running=FALSE;WdfTimerStop(c->Timer,TRUE);
+ if(c->ConsoleCallback){(VOID)PoUnregisterPowerSettingCallback(c->ConsoleCallback);c->ConsoleCallback=NULL;}
+ c->Running=FALSE;
+ if(c->PowerWork)WdfWorkItemFlush(c->PowerWork);
+ WdfTimerStop(c->Timer,TRUE);
  WdfSpinLockAcquire(c->StatusLock);c->Status.Running=0;WdfSpinLockRelease(c->StatusLock);
  if(c->Vhf && c->State.ActiveMask && FocalTechTouchHidPrepare(&c->State,&empty,1200,1920,&reports))Submit(c,reports.Report[0]);
  if(c->Vhf && FocalTechPenHidRelease(&c->Pen,&pen) && pen.Emit)Submit(c,pen.Report);
@@ -228,6 +274,13 @@ NTSTATUS AddDevice(WDFDRIVER Driver,PWDFDEVICE_INIT Init){
  s=WdfTimerCreate(&timer,&tattr,&c->Timer);
  if(!NT_SUCCESS(s)){timer.UseHighResolutionTimer=WdfFalse;s=WdfTimerCreate(&timer,&tattr,&c->Timer);}
  if(!NT_SUCCESS(s))return s;
+ {
+  WDF_WORKITEM_CONFIG wcfg;
+  WDF_WORKITEM_CONFIG_INIT(&wcfg,PowerWork);wcfg.AutomaticSerialization=FALSE;
+  WDF_OBJECT_ATTRIBUTES_INIT(&tattr);tattr.ParentObject=dev;
+  s=WdfWorkItemCreate(&wcfg,&tattr,&c->PowerWork);
+  if(!NT_SUCCESS(s))return s;
+ }
  VHF_CONFIG_INIT(&vhf,WdfDeviceWdmGetDeviceObject(dev),c->DescriptorLength,c->Descriptor);
  vhf.VhfClientContext=c;vhf.EvtVhfAsyncOperationGetFeature=GetFeature;
  s=VhfCreate(&vhf,&c->Vhf);if(!NT_SUCCESS(s))return s;return VhfStart(c->Vhf);

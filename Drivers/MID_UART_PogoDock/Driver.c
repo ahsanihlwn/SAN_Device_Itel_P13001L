@@ -14,16 +14,27 @@
 typedef struct {
   VHFHANDLE Vhf;
   WDFTIMER Timer;
+  WDFTIMER IdleTimer;
+  WDFWORKITEM PowerWork;
   WDFSPINLOCK Lock;
   PUCHAR Uart;
+  PVOID ConsoleCallback;
+  volatile LONG Running;
+  volatile LONG DisplayOff;
+  ULONGLONG LastActiveMs;
   MID_POGO_WIRE Wire;
   MID_POGO_STATUS Status;
   MID_POGO_SCROLL Scroll;
   MID_POGO_TOUCH Touch;
   UCHAR Buttons;
+  BOOLEAN KeyHeld;
   MID_POGO_RAWLOG Raw;
   MID_POGO_FRAMELOG Frames;
 } MID_POGO_CONTEXT;
+/* GUID_CONSOLE_DISPLAY_STATE (0=OFF, 1=ON, 2=DIM). */
+static const GUID gPogoConsoleDisplayGuid = {
+  0x6FE69556U,0x704AU,0x47A0U,{0x8FU,0x24U,0xC2U,0x8DU,0x93U,0x6FU,0xDAU,0x47U}
+};
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(MID_POGO_CONTEXT,Context);
 DRIVER_INITIALIZE DriverEntry;
 EVT_WDF_DRIVER_DEVICE_ADD AddDevice;
@@ -34,6 +45,7 @@ EVT_WDF_DEVICE_D0_EXIT D0Exit;
 EVT_WDF_OBJECT_CONTEXT_CLEANUP Cleanup;
 EVT_WDF_IO_QUEUE_IO_DEVICE_CONTROL Ioctl;
 EVT_WDF_TIMER Poll;
+EVT_WDF_WORKITEM PowerWork;
 EVT_VHF_ASYNC_OPERATION GetFeature;
 EVT_VHF_ASYNC_OPERATION SetFeature;
 
@@ -103,39 +115,97 @@ static NTSTATUS Submit(MID_POGO_CONTEXT *C,UCHAR Id,UCHAR *Report) {
   return S;
 }
 
+static BOOLEAN IsPogoDisplaySuspended(MID_POGO_CONTEXT *C) {
+  return (InterlockedCompareExchange(&C->DisplayOff,0,0)!=0) ? TRUE : FALSE;
+}
+
+static NTSTATUS NTAPI OnPogoPowerSetting(_In_ LPCGUID SettingGuid,_In_reads_bytes_(ValueLength) PVOID Value,
+                                         _In_ ULONG ValueLength,_Inout_opt_ PVOID Ctx) {
+  MID_POGO_CONTEXT *C=(MID_POGO_CONTEXT *)Ctx; ULONG Val; LONG Next;
+  if (!C || !SettingGuid || !Value || ValueLength<sizeof(ULONG)) return STATUS_SUCCESS;
+  Val=*(const ULONG *)Value;
+  if (RtlEqualMemory(SettingGuid,&gPogoConsoleDisplayGuid,sizeof(GUID))) {
+    Next=(Val==0U)?1:0;
+    if (InterlockedExchange(&C->DisplayOff,Next)!=Next && C->PowerWork) WdfWorkItemEnqueue(C->PowerWork);
+  }
+  return STATUS_SUCCESS;
+}
+
+VOID PowerWork(WDFWORKITEM WorkItem) {
+  MID_POGO_CONTEXT *C=Context(WdfWorkItemGetParentObject(WorkItem));
+  if (!C || !InterlockedCompareExchange(&C->Running,0,0)) return;
+  if (IsPogoDisplaySuspended(C)) {
+    UCHAR Empty[8]={0}; BOOLEAN HadKey,HadBtn;
+    if (C->Timer) WdfTimerStop(C->Timer,TRUE);
+    if (C->IdleTimer) WdfTimerStop(C->IdleTimer,TRUE);
+    WdfSpinLockAcquire(C->Lock);
+    HadKey=C->KeyHeld; HadBtn=(C->Buttons!=0);
+    C->KeyHeld=FALSE; C->Buttons=0; C->Wire.Count=0;
+    WdfSpinLockRelease(C->Lock);
+    /* Never submit empty HID reports when nothing is held: submitting a report
+     * during GUID_CONSOLE_DISPLAY_STATE=0 updates win32k lastInput and wakes the screen! */
+    if (C->Vhf) {
+      if (HadKey) Submit(C,1,Empty);
+      if (HadBtn) Submit(C,2,Empty);
+    }
+  } else if (C->Status.HardwareMode && C->Uart) {
+    ULONG I;
+    /* Drain any stale UART bytes buffered while display was OFF. */
+    for (I=0;I<64;++I) {
+      ULONG Lsr=READ_REGISTER_ULONG((PULONG)(C->Uart+0x14));
+      if (Lsr==0xffffffff || !(Lsr&1)) break;
+      (VOID)READ_REGISTER_ULONG((PULONG)C->Uart);
+    }
+    WdfSpinLockAcquire(C->Lock);
+    C->Wire.Count=0;
+    C->LastActiveMs=(ULONGLONG)(KeQueryInterruptTime()/10000);
+    WdfSpinLockRelease(C->Lock);
+    if (C->IdleTimer) {
+      if (C->Timer) (VOID)WdfTimerStop(C->Timer,FALSE);
+      WdfTimerStart(C->IdleTimer,WDF_REL_TIMEOUT_IN_MS(25));
+    } else if (C->Timer) WdfTimerStart(C->Timer,WDF_REL_TIMEOUT_IN_MS(4));
+  }
+}
+
 VOID Poll(WDFTIMER Timer) {
   MID_POGO_CONTEXT *C=Context(WdfTimerGetParentObject(Timer));
-  ULONG I,Lsr; UCHAR B,Report[8]; int Ready;
-  if (!C->Uart || !C->Vhf) return;
+  ULONG I,Lsr; UCHAR B,Report[8]; int Ready; BOOLEAN Active=FALSE;
+  ULONGLONG NowMs=(ULONGLONG)(KeQueryInterruptTime()/10000);
+  if (!InterlockedCompareExchange(&C->Running,0,0) || IsPogoDisplaySuspended(C) || !C->Uart || !C->Vhf) return;
   for (I=0;I<256;++I) {
     Lsr=READ_REGISTER_ULONG((PULONG)(C->Uart+0x14));
     WdfSpinLockAcquire(C->Lock);C->Status.Lsr=Lsr;WdfSpinLockRelease(C->Lock);
     if (Lsr==0xffffffff) {
       WdfSpinLockAcquire(C->Lock);C->Status.Fault=(ULONG)STATUS_IO_DEVICE_ERROR;WdfSpinLockRelease(C->Lock);
-      WdfTimerStop(Timer,FALSE);return;
+      return;
     }
     if (!(Lsr&1)) break;
+    Active=TRUE;
     B=(UCHAR)READ_REGISTER_ULONG((PULONG)C->Uart);
     WdfSpinLockAcquire(C->Lock);
     ++C->Status.RxBytes;
-    C->Raw.Time[C->Raw.Head]=(ULONG)(KeQueryInterruptTime()/10000);C->Raw.Byte[C->Raw.Head]=B;
+    C->Raw.Time[C->Raw.Head]=(ULONG)NowMs;C->Raw.Byte[C->Raw.Head]=B;
     C->Raw.Head=(C->Raw.Head+1)%MID_POGO_RAWLOG_ENTRIES;++C->Raw.Total;
     if (Lsr&0x1e) {++C->Status.Errors;C->Wire.Count=0;Ready=0;}
     else {
       UCHAR Before=C->Wire.Count;
-      Ready=MidPogoWireFeed(&C->Wire,B,KeQueryInterruptTime()/10000,Report);
+      Ready=MidPogoWireFeed(&C->Wire,B,(ULONG)NowMs,Report);
       if (Before && !C->Wire.Count) {
         ULONG Slot=C->Frames.Head;
-        C->Frames.Time[Slot]=(ULONG)(KeQueryInterruptTime()/10000);
+        C->Frames.Time[Slot]=(ULONG)NowMs;
         RtlCopyMemory(C->Frames.Data[Slot],C->Wire.Bytes,sizeof(C->Frames.Data[Slot]));
         C->Frames.Head=(Slot+1)%MID_POGO_FRAMELOG_ENTRIES;++C->Frames.Total;
       }
     }
     if (Ready) ++C->Status.Reports;
-    if (Ready==2) {
+    if (Ready==1) {
+      ULONG K; BOOLEAN Any=FALSE;
+      for (K=0;K<8;++K) if (Report[K]) {Any=TRUE;break;}
+      C->KeyHeld=Any;
+    } else if (Ready==2) {
       /* Rebuild touch state; scroll codes become hand-tracking hi-res steps and a lift can start a glide. */
       MidPogoTouchFrame(&C->Touch,&C->Scroll,Report[0],(signed char)Report[1],(signed char)Report[2],
-                    (signed char)Report[3],(signed char)Report[4],(ULONG)(KeQueryInterruptTime()/10000));
+                    (signed char)Report[3],(signed char)Report[4],(ULONG)NowMs);
       Report[3]=0;Report[4]=0;
       if (Report[0]==C->Buttons && !Report[1] && !Report[2]) Ready=0;
       C->Buttons=Report[0];
@@ -143,18 +213,34 @@ VOID Poll(WDFTIMER Timer) {
     WdfSpinLockRelease(C->Lock);
     if (Ready) Submit(C,(UCHAR)Ready,Report);
   }
-  /* High-res 4 ms poll (250 Hz) avoids Windows' default 15.6 ms tick bunching. */
+  /* High-res 4 ms poll (250 Hz) while active; back off to coalesced 25 ms when idle > 2 s,
+   * and stop completely (0 Hz) during Display OFF / Modern Standby LPE. */
   {
-    ULONG Round,Ms=(ULONG)(KeQueryInterruptTime()/10000);
+    ULONG Round,Ms=(ULONG)NowMs;
     for (Round=0;Round<4;++Round) {
       UCHAR Out[8]={0};int W,P;
       WdfSpinLockAcquire(C->Lock);
       if (!Round) MidPogoTouchTick(&C->Touch,Ms);
       W=MidPogoScrollTick(&C->Scroll,0,Ms);P=MidPogoScrollTick(&C->Scroll,1,Ms);
       Out[0]=C->Buttons;Out[3]=(UCHAR)(signed char)W;Out[4]=(UCHAR)(signed char)P;
+      if (C->Touch.Touching || C->Touch.Held || C->Buttons || W || P) Active=TRUE;
       WdfSpinLockRelease(C->Lock);
       if (W || P) Submit(C,2,Out);
       if (W<127 && W>-127 && P<127 && P>-127) break;
+    }
+  }
+  if (InterlockedCompareExchange(&C->Running,0,0) && !IsPogoDisplaySuspended(C)) {
+    BOOLEAN KeepFast;
+    WdfSpinLockAcquire(C->Lock);
+    if (Active) C->LastActiveMs=NowMs;
+    KeepFast=(NowMs - C->LastActiveMs < 2000ULL) ? TRUE : FALSE;
+    WdfSpinLockRelease(C->Lock);
+    if (KeepFast || !C->IdleTimer) {
+      if (C->IdleTimer) (VOID)WdfTimerStop(C->IdleTimer,FALSE);
+      WdfTimerStart(C->Timer,WDF_REL_TIMEOUT_IN_MS(4));
+    } else {
+      if (C->Timer) (VOID)WdfTimerStop(C->Timer,FALSE);
+      WdfTimerStart(C->IdleTimer,WDF_REL_TIMEOUT_IN_MS(25));
     }
   }
 }
@@ -227,24 +313,50 @@ NTSTATUS Prepare(WDFDEVICE Device,WDFCMRESLIST Raw,WDFCMRESLIST Translated) {
 }
 NTSTATUS Release(WDFDEVICE Device,WDFCMRESLIST Translated) {
   MID_POGO_CONTEXT *C=Context(Device);UNREFERENCED_PARAMETER(Translated);
-  WdfTimerStop(C->Timer,TRUE);
+  InterlockedExchange(&C->Running,0);
+  if (C->Timer) WdfTimerStop(C->Timer,TRUE);
+  if (C->IdleTimer) WdfTimerStop(C->IdleTimer,TRUE);
   if (C->Uart) {MmUnmapIoSpace(C->Uart,0x1000);C->Uart=NULL;}
   return STATUS_SUCCESS;
 }
 NTSTATUS D0Entry(WDFDEVICE Device,WDF_POWER_DEVICE_STATE Previous) {
   MID_POGO_CONTEXT *C=Context(Device);UNREFERENCED_PARAMETER(Previous);
-  if (C->Status.HardwareMode && C->Uart) WdfTimerStart(C->Timer,WDF_REL_TIMEOUT_IN_MS(4));
+  InterlockedExchange(&C->DisplayOff,0);
+  InterlockedExchange(&C->Running,1);
+  WdfSpinLockAcquire(C->Lock);
+  C->LastActiveMs=(ULONGLONG)(KeQueryInterruptTime()/10000);
+  WdfSpinLockRelease(C->Lock);
+  if (!C->ConsoleCallback) {
+    (VOID)PoRegisterPowerSettingCallback(WdfDeviceWdmGetDeviceObject(Device),&gPogoConsoleDisplayGuid,
+                                         OnPogoPowerSetting,C,&C->ConsoleCallback);
+  }
+  if (C->Status.HardwareMode && C->Uart && !IsPogoDisplaySuspended(C)) {
+    WdfTimerStart(C->IdleTimer ? C->IdleTimer : C->Timer,WDF_REL_TIMEOUT_IN_MS(25));
+  }
   return STATUS_SUCCESS;
 }
 NTSTATUS D0Exit(WDFDEVICE Device,WDF_POWER_DEVICE_STATE Target) {
-  MID_POGO_CONTEXT *C=Context(Device);UCHAR Empty[8]={0};UNREFERENCED_PARAMETER(Target);
-  WdfTimerStop(C->Timer,TRUE);
-  if (C->Vhf) {Submit(C,1,Empty);Submit(C,2,Empty);}
+  MID_POGO_CONTEXT *C=Context(Device);UCHAR Empty[8]={0};BOOLEAN HadKey,HadBtn;UNREFERENCED_PARAMETER(Target);
+  if (C->ConsoleCallback) {(VOID)PoUnregisterPowerSettingCallback(C->ConsoleCallback);C->ConsoleCallback=NULL;}
+  InterlockedExchange(&C->Running,0);
+  if (C->PowerWork) WdfWorkItemFlush(C->PowerWork);
+  if (C->Timer) WdfTimerStop(C->Timer,TRUE);
+  if (C->IdleTimer) WdfTimerStop(C->IdleTimer,TRUE);
+  WdfSpinLockAcquire(C->Lock);
+  HadKey=C->KeyHeld; HadBtn=(C->Buttons!=0);
+  C->KeyHeld=FALSE; C->Buttons=0;
+  WdfSpinLockRelease(C->Lock);
+  if (C->Vhf) {
+    if (HadKey) Submit(C,1,Empty);
+    if (HadBtn) Submit(C,2,Empty);
+  }
   return STATUS_SUCCESS;
 }
 VOID Cleanup(WDFOBJECT Object) {
   MID_POGO_CONTEXT *C=Context(Object);
+  InterlockedExchange(&C->Running,0);
   if (C->Timer) WdfTimerStop(C->Timer,TRUE);
+  if (C->IdleTimer) WdfTimerStop(C->IdleTimer,TRUE);
   if (C->Vhf) {VhfDelete(C->Vhf,TRUE);C->Vhf=NULL;}
 }
 
@@ -318,7 +430,7 @@ NTSTATUS AddDevice(WDFDRIVER Driver,PWDFDEVICE_INIT Init) {
   WDF_IO_QUEUE_CONFIG_INIT_DEFAULT_QUEUE(&Queue,WdfIoQueueDispatchSequential);
   Queue.EvtIoDeviceControl=Ioctl;
   S=WdfIoQueueCreate(Device,&Queue,WDF_NO_OBJECT_ATTRIBUTES,NULL);if (!NT_SUCCESS(S)) return S;
-  WDF_TIMER_CONFIG_INIT_PERIODIC(&Timer,Poll,4);Timer.AutomaticSerialization=FALSE;
+  WDF_TIMER_CONFIG_INIT(&Timer,Poll);Timer.AutomaticSerialization=FALSE;
   Timer.TolerableDelay=0;Timer.UseHighResolutionTimer=TRUE;
   S=WdfTimerCreate(&Timer,&ChildAttr,&C->Timer);
   if (!NT_SUCCESS(S)) {
@@ -326,6 +438,16 @@ NTSTATUS AddDevice(WDFDRIVER Driver,PWDFDEVICE_INIT Init) {
     S=WdfTimerCreate(&Timer,&ChildAttr,&C->Timer);
   }
   if (!NT_SUCCESS(S)) return S;
+  WDF_TIMER_CONFIG_INIT(&Timer,Poll);Timer.AutomaticSerialization=FALSE;
+  Timer.TolerableDelay=10;Timer.UseHighResolutionTimer=FALSE;
+  S=WdfTimerCreate(&Timer,&ChildAttr,&C->IdleTimer);
+  if (!NT_SUCCESS(S)) return S;
+  {
+    WDF_WORKITEM_CONFIG Wcfg;
+    WDF_WORKITEM_CONFIG_INIT(&Wcfg,PowerWork);Wcfg.AutomaticSerialization=FALSE;
+    S=WdfWorkItemCreate(&Wcfg,&ChildAttr,&C->PowerWork);
+    if (!NT_SUCCESS(S)) return S;
+  }
   VHF_CONFIG_INIT(&Vhf,WdfDeviceWdmGetDeviceObject(Device),sizeof(Descriptor),Descriptor);
   Vhf.VersionNumber=1;Vhf.VhfClientContext=C;
   Vhf.EvtVhfAsyncOperationGetFeature=GetFeature;Vhf.EvtVhfAsyncOperationSetFeature=SetFeature;

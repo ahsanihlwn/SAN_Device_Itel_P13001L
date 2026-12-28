@@ -101,6 +101,12 @@ int MtkAw87391AudioBootPreInit(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st);
  * plus INFRACFG if st->has_scpsys_infra_gpio == 1). */
 int MtkAw87391AudioClocksInit(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st, uint32_t sample_rate);
 
+/* Gate AFE functional clocks + TOPCKGEN APLL muxes + unprepare APLL1/APLL2 during
+ * idle D3 / Modern Standby (exact clk-pll.c mtk_pll_unprepare). Strictly preserves
+ * TOPCKGEN I2C root clock, IMP_IIC_WRAP_C I2C6 leaf clock (AW35615 Type-C proxy),
+ * and 26 MHz AFE AHB bus muxes so D3 never breaks USB hot-plug or hangs MMIO. */
+int MtkAw87391AudioClocksDisable(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st);
+
 /* MT6983-compatible I2C6 PIO helper targeting AW87559 (0x58 / 0x59) */
 int MtkAw87391AudioI2c6ReadReg(const MTK_AUDIO_OPS *ops, MTK_AUDIO_STATE *st,
                         uint8_t addr7, uint8_t reg, uint8_t *out);

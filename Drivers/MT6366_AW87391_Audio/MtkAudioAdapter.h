@@ -109,6 +109,7 @@ class CMtkAw87391AudioAdapter : public IAdapterPowerManagement, public CUnknown 
   PDEVICE_OBJECT m_DeviceObject;
   BOOLEAN        m_Started;
   DEVICE_POWER_STATE m_PowerState;
+  volatile LONG  m_AudioClocksActive;
 
   /* Mapped MMIO windows (strictly SANI0008 disjoint resources) */
   PUCHAR m_AfeVa;

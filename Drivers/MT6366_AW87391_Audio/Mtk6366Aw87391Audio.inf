@@ -6,7 +6,7 @@ Signature   = "$WINDOWS NT$"
 Class       = MEDIA
 ClassGuid   = {4d36e96c-e325-11ce-bfc1-08002be10318}
 Provider    = %Provider%
-DriverVer   = 12/24/2026,0.1.0.9
+DriverVer   = 12/28/2026,0.1.0.12
 CatalogFile = Mtk6366Aw87391Audio.cat
 PnpLockdown = 1
 
@@ -42,6 +42,9 @@ HKR,Drivers\wave\wdmaud.drv,Driver,,wdmaud.drv
 HKR,Drivers\mixer\wdmaud.drv,Driver,,wdmaud.drv
 HKR,Drivers\wave\wdmaud.drv,Description,,%Device%
 HKR,Drivers\mixer\wdmaud.drv,Description,,%Device%
+HKR,PowerSettings,ConservationIdleTime,1,0A,00,00,00
+HKR,PowerSettings,PerformanceIdleTime,1,14,00,00,00
+HKR,PowerSettings,IdlePowerState,1,03,00,00,00
 
 [MtkAudio_Install.NT.Interfaces]
 AddInterface = %KSCATEGORY_AUDIO%,%KSNAME_Wave%,MtkAudio_WaveInterface

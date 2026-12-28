@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to **SAN_Device_Itel_P13001L** (itel VistaTab 30 Pro board ACPI, UEFI device tree, and board-specific Windows 11 ARM64 drivers) are documented in this file.
+
+## [2026-12-28] - Modern Standby (S0ix) Board Driver Updates
+
+Live-verified on physical `itel VistaTab 30 Pro` (`P13001L`) hardware running Windows 11 ARM64 (Build 26100) across `>5 min` Modern Standby (`S0ix`) sleep/wake cycles and physical power-button wake.
+
+### Updated Board Drivers
+- **`Drivers/MT6366_AW87391_Audio` (`0.1.0.12`):**
+  - Configured PortCls idle power management (`ConservationIdleTime=10s`, `PerformanceIdleTime=20s`, `IdlePowerState=D3`).
+  - Gates `APLL2` OFF (`EN=0`) when audio transitions to idle `D3` while keeping the `AW35615` I2C6 proxy active in `D3` and verifying clean `D3 -> D0 -> D3` WAV playback recovery.
+- **`Drivers/FocalTech_FT8205_Touch` (`0.0.0.13`):**
+  - Modern Standby S0ix `D0Entry`/`D0Exit` power management and clean touch/pen wake recovery after sleep.
+- **`Drivers/MID_UART_PogoDock` (`0.0.0.118`):**
+  - Modern Standby S0ix `D0Entry`/`D0Exit` UART/HID dock suspend & resume hardening.
+
+## [2026-12-24] - Audio AW35615 D3 Proxy & PogoDock Bring-Up
+- `MT6366_AW87391_Audio` `0.1.0.9`: AW35615 I2C6 proxy support while PortCls audio is idle in D3; stock ACC mic mode (`mic-type=1`) + `+30 dB` capture gain map.
+- `MID_UART_PogoDock` `0.0.0.115`: PogoDock ACPI `SANI000F` and full driver/tool manifest.
