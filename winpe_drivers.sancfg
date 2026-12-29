@@ -123,6 +123,13 @@ inf         = "MtkIsp6sCamSys.inf"
 description = "MT6789 ISP6s Dual Camera HI1333 + S5K4HAYX Media Foundation AVStream (ACPI\\SANI000E)."
 
 [[driver]]
+name        = "MT6789_Vcodec"
+stage       = "full_os"
+source      = "MT6789/Windows/build/MT6789_Vcodec"
+inf         = "MtkVcodec.inf"
+description = "MT6789 Hardware Video Codec VDEC + VENC (ACPI\\SANI0010)."
+
+[[driver]]
 name        = "MT6789_Gen97_Modem"
 stage       = "full_os"
 source      = "MT6789/Windows/build/MT6789_Gen97_Modem"
@@ -229,3 +236,17 @@ source      = "@FINAL_DRIVER/MT6789/Windows/build/RennsProtocol_Display/RennsDis
 target_rel  = "Windows/SAN_I/Tools/RennsDisplayBridge.exe"
 optional    = true
 description = "RennsProtocol USB 2.0 External Display companion bridge."
+
+[[firmware_file]]
+name        = "MT6789_Vcodec_Mft"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6789_Vcodec/MtkVcodecMft.dll"
+target_rel  = "Windows/System32/MtkVcodecMft.dll"
+optional    = true
+description = "Zero-CRT ARM64 Media Foundation H.264 HW Decoder/Encoder MFT (register with regsvr32)."
+
+[[firmware_file]]
+name        = "MT6789_Vcodec_Stat"
+source      = "@FINAL_DRIVER/MT6789/Windows/build/MT6789_Vcodec/mtkvcodecstat.exe"
+target_rel  = "Windows/System32/mtkvcodecstat.exe"
+optional    = true
+description = "MT6789 Hardware Video Codec status & diagnostic CLI."

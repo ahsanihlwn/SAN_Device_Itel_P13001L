@@ -147,6 +147,16 @@ enabled     = true
 acpi_hid    = "SANI000E"
 description = "MT6789 ISP6s Dual-Camera CamSys (HI1333 + S5K4HAYX) ACPI\\SANI000E provider."
 
+[[module]]
+name        = "VcodecAcpiDxe"
+category    = "Media"
+kind        = "dxe_efi"
+source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_Vcodec/P13001LVcodecAcpiDxe.efi"
+guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A010"
+enabled     = true
+acpi_hid    = "SANI0010"
+description = "MT6789 Hardware Video Codec (VDEC + VENC) ACPI\\SANI0010 provider."
+
 # --- USB 2.0 Host ---
 [[module]]
 name        = "UsbHostAcpiDxe"

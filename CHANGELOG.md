@@ -2,6 +2,12 @@
 
 All notable changes to **SAN_Device_Itel_P13001L** (itel VistaTab 30 Pro board ACPI, UEFI device tree, and board-specific Windows 11 ARM64 drivers) are documented in this file.
 
+## [2026-12-30] - MT6789 Hardware Video Codec (`ACPI\SANI0010` / `Vcodec.asl`)
+
+- Added disjoint **`Acpi/Vcodec.asl`** (`\_SB.VCD0`, `ACPI\SANI0010`, VDEC `0x16000000` GSIV `490` + VENC `0x17000000..0x17021FFF` GSIV `374`), updated `Acpi/ACPI_TREE.md` and `Acpi/build_acpi.sh` (18 verified ACPI tables).
+- Registered **`VcodecAcpiDxe`** (`9F5B8C3D-1301-4C8A-A4E2-74D108B4A010`) in `efi_modules.sancfg` and **`MT6789_Vcodec`** (`MtkVcodec.inf` `0.1.0.6` + `MtkVcodecMft.dll` + `mtkvcodecstat.exe`) in `winpe_drivers.sancfg`.
+- Live-verified on physical `P13001L` (`SAN_UEFI rev 058`): 100.0000% bit-exact H.264 720p/1080p decode, 1080p I+P+B `.mp4` `64–82 FPS` (`12.1×–18.8×` lower CPU), 720p VENC→VDEC 5/5 loopback, and 728-frame stress + Display OFF/ON recovery.
+
 ## [2026-12-28] - Modern Standby (S0ix) Board Driver Updates
 
 Live-verified on physical `itel VistaTab 30 Pro` (`P13001L`) hardware running Windows 11 ARM64 (Build 26100) across `>5 min` Modern Standby (`S0ix`) sleep/wake cycles and physical power-button wake.

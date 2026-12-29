@@ -23,6 +23,7 @@ flowchart TD
     ROOT --> TPM["TPM0 (MSFT0101)<br/>TrustKernel S-EL1 Hardware fTPM 2.0"]
     ROOT --> CPUF["CPUP (SANI000D)<br/>big.LITTLE CPU Frequency Governor"]
     ROOT --> GTH["GTH0 (SANI0063)<br/>LVTS Thermal Sensor"]
+    ROOT --> VCD["VCD0 (SANI0010)<br/>MT6789 Hardware Video Codec (VDEC + VENC)"]
 ```
 
 ## Complete Disjoint Hardware & ACPI Contract
@@ -47,6 +48,7 @@ Every ASL file in this directory compiles cleanly with ACPICA `iasl` (zero error
 | [`Ftpm.asl`](Ftpm.asl) | `TPM0` | `MSFT0101` | TrustKernel S-EL1 Hardware fTPM 2.0 (CRB) | CRB `0x705FE000` + `TPM2` Rev 4 | SMC CRB | **Started** |
 | [`CpuFreq.asl`](CpuFreq.asl) | `CPUP` | `SANI000D` | MT6789 big.LITTLE CPU Frequency Scaling | MCUCFG / APMIXED / FHCTL PLLs | — | **Started** |
 | [`GpuThermalSensor.asl`](GpuThermalSensor.asl) | `GTH0` | `SANI0063` | MT6789 LVTS Thermal Sensor | LVTS `0x1100B000` | — | **Started** |
+| [`Vcodec.asl`](Vcodec.asl) | `VCD0` | `SANI0010` | MT6789 Hardware Video Codec (`VDEC` + `VENC`) | `0x16000000`, `0x17000000`, `0x17010000`, `0x17020000` | `490`, `374` | **Started** |
 
 ## Critical UEFI Dispatch & Runtime Ordering Rules
 
