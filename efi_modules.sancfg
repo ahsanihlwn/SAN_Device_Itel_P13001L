@@ -149,7 +149,7 @@ description = "MT6789 ISP6s Dual-Camera CamSys (HI1333 + S5K4HAYX) ACPI\\SANI000
 
 [[module]]
 name        = "VcodecAcpiDxe"
-category    = "Media"
+category    = "Display"
 kind        = "dxe_efi"
 source      = "@FINAL_DRIVER/MT6789/ACPI/build/MT6789_Vcodec/P13001LVcodecAcpiDxe.efi"
 guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A010"

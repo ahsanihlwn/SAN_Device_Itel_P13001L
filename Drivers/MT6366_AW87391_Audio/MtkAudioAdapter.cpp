@@ -276,16 +276,31 @@ VOID CMtkAw87391AudioAdapter::DisconnectBatteryProxyLocked() {
   m_BatDev = NULL;
 }
 
+static NTSTATUS NTAPI AudioPmicBoundedIoctlComplete(
+  PDEVICE_OBJECT DeviceObject,
+  PIRP Irp,
+  PVOID Context)
+{
+  UNREFERENCED_PARAMETER(DeviceObject);
+  UNREFERENCED_PARAMETER(Irp);
+  KeSetEvent((PKEVENT)Context, IO_NO_INCREMENT, FALSE);
+  return STATUS_MORE_PROCESSING_REQUIRED;
+}
+
 int CMtkAw87391AudioAdapter::PmicIoctlLocked(uint16_t reg, uint16_t inVal, uint8_t isWrite, uint16_t *outVal) {
   MTK_BAT_AUDIO_PWRAP_REQ req;
   MTK_BAT_AUDIO_PWRAP_RESP resp;
   KEVENT ev;
-  IO_STATUS_BLOCK iosb;
   PIRP irp;
+  PIO_STACK_LOCATION sp;
+  PVOID sysBuf;
+  ULONG bufLen = (sizeof(req) > sizeof(resp)) ? (ULONG)sizeof(req) : (ULONG)sizeof(resp);
+  LARGE_INTEGER timeout;
   NTSTATUS st;
 
   if (KeGetCurrentIrql() != PASSIVE_LEVEL) return 0;
   if (!ConnectBatteryProxyLocked()) return 0;
+  if (!m_BatDev || m_BatDev->StackSize <= 0) return 0;
 
   RtlZeroMemory(&req, sizeof(req));
   RtlZeroMemory(&resp, sizeof(resp));
@@ -293,19 +308,59 @@ int CMtkAw87391AudioAdapter::PmicIoctlLocked(uint16_t reg, uint16_t inVal, uint8
   req.Value = inVal;
   req.IsWrite = isWrite;
 
-  KeInitializeEvent(&ev, NotificationEvent, FALSE);
-  irp = IoBuildDeviceIoControlRequest(IOCTL_MTK_BAT_AUDIO_PWRAP_RW,
-                                      m_BatDev,
-                                      &req, sizeof(req),
-                                      &resp, sizeof(resp),
-                                      FALSE, &ev, &iosb);
+  irp = IoAllocateIrp(m_BatDev->StackSize, FALSE);
   if (!irp) return 0;
+
+  sysBuf = ExAllocatePool2(POOL_FLAG_NON_PAGED, bufLen, 'A36P');
+  if (!sysBuf) {
+    IoFreeIrp(irp);
+    return 0;
+  }
+  RtlCopyMemory(sysBuf, &req, sizeof(req));
+
+  KeInitializeEvent(&ev, NotificationEvent, FALSE);
+
+  irp->AssociatedIrp.SystemBuffer = sysBuf;
+  irp->RequestorMode = KernelMode;
+  irp->IoStatus.Status = STATUS_NOT_SUPPORTED;
+  irp->IoStatus.Information = 0;
+
+  sp = IoGetNextIrpStackLocation(irp);
+  sp->MajorFunction = IRP_MJ_DEVICE_CONTROL;
+  sp->MinorFunction = 0;
+  sp->FileObject = m_BatFile;
+  sp->Parameters.DeviceIoControl.IoControlCode = IOCTL_MTK_BAT_AUDIO_PWRAP_RW;
+  sp->Parameters.DeviceIoControl.InputBufferLength = sizeof(req);
+  sp->Parameters.DeviceIoControl.OutputBufferLength = sizeof(resp);
+  sp->Parameters.DeviceIoControl.Type3InputBuffer = NULL;
+
+  IoSetCompletionRoutine(irp, AudioPmicBoundedIoctlComplete, &ev, TRUE, TRUE, TRUE);
 
   st = IoCallDriver(m_BatDev, irp);
   if (st == STATUS_PENDING) {
-    KeWaitForSingleObject(&ev, Executive, KernelMode, FALSE, NULL);
-    st = iosb.Status;
+    timeout.QuadPart = -(LONGLONG)250UL * 10000LL;
+    st = KeWaitForSingleObject(&ev, Executive, KernelMode, FALSE, &timeout);
+    if (st == STATUS_TIMEOUT) {
+      (VOID)IoCancelIrp(irp);
+      (VOID)KeWaitForSingleObject(&ev, Executive, KernelMode, FALSE, NULL);
+      st = NT_SUCCESS(irp->IoStatus.Status) ? irp->IoStatus.Status : STATUS_IO_TIMEOUT;
+    } else {
+      st = irp->IoStatus.Status;
+    }
+  } else {
+    st = irp->IoStatus.Status;
   }
+
+  if (NT_SUCCESS(st)) {
+    ULONG copyLen = (irp->IoStatus.Information > 0 && irp->IoStatus.Information < sizeof(resp))
+                      ? (ULONG)irp->IoStatus.Information
+                      : (ULONG)sizeof(resp);
+    RtlCopyMemory(&resp, sysBuf, copyLen);
+  }
+
+  IoFreeIrp(irp);
+  ExFreePoolWithTag(sysBuf, 'A36P');
+
   if (!NT_SUCCESS(st) || resp.StatusOk == 0u) {
     if (st == STATUS_DEVICE_REMOVED || st == STATUS_NO_SUCH_DEVICE) {
       DisconnectBatteryProxyLocked();

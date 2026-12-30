@@ -2,6 +2,12 @@
 
 All notable changes to **SAN_Device_Itel_P13001L** (itel VistaTab 30 Pro board ACPI, UEFI device tree, and board-specific Windows 11 ARM64 drivers) are documented in this file.
 
+## [2026-12-30] - Warm-Reboot Shutdown Deadlock Fix (`MT6366_AW87391_Audio` `0.1.0.13`)
+
+- **`Drivers/MT6366_AW87391_Audio` (`MtkAudioAdapter.cpp`, `Mtk6366Aw87391Audio.inf`, `0.1.0.13`):**
+  - Replaced unbounded `IoBuildDeviceIoControlRequest` + `KeWaitForSingleObject(..., NULL)` in `PmicIoctlLocked` (`IOCTL_MTK_BAT_AUDIO_PWRAP_RW`) with cancel-safe `IoAllocateIrp` + `ExAllocatePool2` + completion routine (`750 ms` bounded timeout + `IoCancelIrp`).
+  - Eliminated the `PowerSystemShutdown` deadlock when `ACPI\SANI0005` (`Mtk6366Sc89890hBat`) enters `D3Final` before audio `PowerChangeState(D3)`, cutting warm-reboot time from `327.7 s` down to **`20.4–22.2 s`** (2/2 live silicon cycles, `0` Event 41/6008).
+
 ## [2026-12-30] - MT6789 Hardware Video Codec (`ACPI\SANI0010` / `Vcodec.asl`)
 
 - Added disjoint **`Acpi/Vcodec.asl`** (`\_SB.VCD0`, `ACPI\SANI0010`, VDEC `0x16000000` GSIV `490` + VENC `0x17000000..0x17021FFF` GSIV `374`), updated `Acpi/ACPI_TREE.md` and `Acpi/build_acpi.sh` (18 verified ACPI tables).
