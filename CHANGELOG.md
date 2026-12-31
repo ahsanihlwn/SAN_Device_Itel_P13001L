@@ -2,6 +2,13 @@
 
 All notable changes to **SAN_Device_Itel_P13001L** (itel VistaTab 30 Pro board ACPI, UEFI device tree, and board-specific Windows 11 ARM64 drivers) are documented in this file.
 
+## [2026-12-30] - Native Windows 11 Tablet Hardware Identity (`SAN_UEFI rev 059`)
+
+- **SMBIOS Type 2 & Type 3 Tablet Enclosure (`board.sancfg`, `efi_modules.sancfg`, `SanSmbiosDxe`):**
+  - Updated `SanSmbiosIdentityDxe` (`SAN_UEFI rev 059`) to publish DMTF SMBIOS **Type 3 (`MiscChassisTablet = 0x1E / 30`)** and **Type 2 (`BaseBoardTypeMotherBoard = 0x0A`, linked to Type 3 `ChassisHandle`)** alongside ACPI `FADT.Preferred_PM_Profile = 8` (Slate/Tablet).
+  - Updated `board.sancfg` (`chassis_type = 30`, `release_date = "12/30/2026"`) and `efi_modules.sancfg` metadata.
+  - Live-verified on physical `itel VistaTab 30 Pro` (`P13001L`) with Windows 11 ARM64 Build 26100, paired with `MT6789_DISP_PWM_Buttons 0.1.0.14` (display-off backlight fix) and `SAN_I_Tools` Tablet posture (`ConvertibleSlateMode = 0`, `ConvertibilityEnabled = 1`).
+
 ## [2026-12-30] - Warm-Reboot Shutdown Deadlock Fix (`MT6366_AW87391_Audio` `0.1.0.13`)
 
 - **`Drivers/MT6366_AW87391_Audio` (`MtkAudioAdapter.cpp`, `Mtk6366Aw87391Audio.inf`, `0.1.0.13`):**

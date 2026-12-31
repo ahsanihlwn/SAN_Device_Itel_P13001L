@@ -11,7 +11,7 @@ manufacturer     = "itel"
 family           = "MT6789"
 soc              = "mt6789"
 maintainer       = "RennsProject"
-release_date     = "12/22/2026"
+release_date     = "12/30/2026"
 platform_guid    = "B14B11E2-000F-48E2-9B19-227CC7DF5843"
 port_status      = "native-verified"
 
@@ -67,10 +67,11 @@ usb_console         = true
 nvram_mode          = "auto_gpt_esp_ram"
 
 [smbios]
-bios_release_date   = "12/22/2026"
+bios_release_date   = "12/30/2026"
 system_manufacturer = "itel"
 system_product      = "VistaTab 30 Pro"
 system_version      = "SAN I"
+chassis_type        = 30
 cpu_version         = "MediaTek(TM) HG99U @ 2.20GHz"
 
 [lk_contract]

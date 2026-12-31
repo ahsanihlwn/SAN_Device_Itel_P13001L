@@ -52,7 +52,7 @@ kind        = "dxe_inf"
 source      = "SanCorePkg/Drivers/SanSmbiosDxe/SanSmbiosDxe.inf"
 enabled     = true
 load_after  = ["SanSmbiosAndTablesDxe"]
-description = "Publishes canonical RennsProject SAN I BIOS Vendor, Board Name, and Maintainer SMBIOS Type 0/1 strings."
+description = "Publishes canonical RennsProject SAN I SMBIOS Type 0/1/2/3 tables including DMTF Tablet chassis (0x1E)."
 
 # --- Display GOP, Mali Display/FHCTL & PWM/Buttons ---
 [[module]]
