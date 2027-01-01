@@ -2,6 +2,16 @@
 
 All notable changes to **SAN_Device_Itel_P13001L** (itel VistaTab 30 Pro board ACPI, UEFI device tree, and board-specific Windows 11 ARM64 drivers) are documented in this file.
 
+## [2027-01-01] - Complete Recursive-Clone Layout via Git Submodules & Clean Manifests
+
+- **Single-Source Submodule Wiring (`.gitmodules`, `vendor/`):**
+  - Linked `MT6789_ACPI`, `MT6789_Windows_Drivers`, and `mt6789-mali-winarm64` under `vendor/` as Git submodules so `git clone --recurse-submodules` produces a complete, self-contained ACPI DXE + Windows/WinPE driver source tree with zero duplicated files.
+- **Completed Missing Board ACPI DXE Source (`AcpiDxe/FocalTech_FT8205_Touch/TouchBootDxe/`):**
+  - Added `TouchBootDxeCandidate` volatile FocalTech FT8205 firmware recovery & ACPI DXE source alongside its SPI/recovery helper library sources (complementing the newly added `MaliDisplayAcpiDxe` and `UfsAcpi` sources in `vendor/MT6789_ACPI`).
+- **Eliminated Local `FINAL_DRIVER` & Missing-Tool References (`efi_modules.sancfg`, `winpe_drivers.sancfg`):**
+  - Replaced all local PC `@FINAL_DRIVER/...` and `final_driver_rel` paths with real paths inside the cloned repository (`vendor/...`, `AcpiDxe/...`, `Drivers/...`).
+  - Removed 8 optional CLI tool entries from `winpe_drivers.sancfg` that had no published source code; every remaining driver and companion entry maps directly to source code present in the clone.
+
 ## [2026-12-30] - Native Windows 11 Tablet Hardware Identity (`SAN_UEFI rev 059`)
 
 - **SMBIOS Type 2 & Type 3 Tablet Enclosure (`board.sancfg`, `efi_modules.sancfg`, `SanSmbiosDxe`):**

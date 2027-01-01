@@ -1,0 +1,9 @@
+[submodule "vendor/MT6789_ACPI"]
+	path = vendor/MT6789_ACPI
+	url = https://github.com/ahsanihlwn/MT6789_ACPI.git
+[submodule "vendor/MT6789_Windows_Drivers"]
+	path = vendor/MT6789_Windows_Drivers
+	url = https://github.com/ahsanihlwn/MT6789_Windows_Drivers.git
+[submodule "vendor/mt6789-mali-winarm64"]
+	path = vendor/mt6789-mali-winarm64
+	url = https://github.com/ahsanihlwn/mt6789-mali-winarm64.git
