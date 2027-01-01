@@ -12,10 +12,10 @@ To keep code clean and reusable across MediaTek MT6789 boards, hardware support 
 
 | Layer | Repository | Contents |
 |---|---|---|
-| **1. Common SoC Layer (MT6789)** | [MT6789_ACPI](https://github.com/ahsanihlwn/MT6789_ACPI) · [MT6789_Windows_Drivers](https://github.com/ahsanihlwn/MT6789_Windows_Drivers) · [mt6789-mali-winarm64](https://github.com/ahsanihlwn/mt6789-mali-winarm64) | Reusable silicon blocks shared across MT6789 boards: CPU Topology, CPUFreq, LVTS Thermal, UFSHCI Storage, MUSB20 Host, DISP PWM, ARM Mali-G57 MC2 GPU, MT6631 Wi-Fi/BT, ISP6s CamSys, Gen97 LTE Modem, TrustKernel fTPM 2.0 |
-| **2. Board Layer (`itel/p13001l`)** | **This Repository (`SAN_Device_Itel_P13001L`)** | Board-specific `.sancfg` contracts + full 16-table `Acpi/` tree + **board-specific UEFI ACPI DXE sources (`AcpiDxe/`)** + **board-specific Windows 11 ARM64 driver sources (`Drivers/`)**: FocalTech FT8205 Touch/Pen, MID UART Pogo Dock, MT6366 + SC89890H Battery/Charger, MT6366 + AW87391 Audio, HI1333 + S5K4HAYX Camera Sensors |
+| **1. Common SoC Layer (MT6789)** | [MT6789_ACPI](https://github.com/ahsanihlwn/MT6789_ACPI) · [MT6789_Windows_Drivers](https://github.com/ahsanihlwn/MT6789_Windows_Drivers) · [mt6789-mali-winarm64](https://github.com/ahsanihlwn/mt6789-mali-winarm64) | Reusable silicon blocks shared across MT6789 boards: CPU Topology, CPUFreq, LVTS Thermal, UFSHCI Storage (`SSD`), MUSB20 Host, DISP PWM, ARM Mali-G57 MC2 GPU (full native Direct3D 9–12, OpenGL/GLES 3.2, OpenCL 3.0, Vulkan 1.3), Hardware Video Codec (`VDEC`+`VENC`), MT6631 Wi-Fi/BT, ISP6s CamSys, Gen97 LTE Modem, TrustKernel fTPM 2.0 |
+| **2. Board Layer (`itel/p13001l`)** | **This Repository (`SAN_Device_Itel_P13001L`)** | Board-specific `.sancfg` contracts (including SMBIOS Type 2/3 Tablet `0x1E` & S0ix) + full 18-table `Acpi/` tree + **board-specific UEFI ACPI DXE sources (`AcpiDxe/`)** + **board-specific Windows 11 ARM64 driver sources (`Drivers/`)**: FocalTech FT8205 Touch/Pen, MID UART Pogo Dock, MT6366 + SC89890H Battery/Charger, MT6366 + AW87391 Audio, HI1333 + S5K4HAYX Camera Sensors |
 
-Together, Layer 1 + Layer 2 provide **100% of the source code** for all **15 Windows drivers** listed in `winpe_drivers.sancfg` and all **ACPI DXE modules** listed in `efi_modules.sancfg`.
+Together, Layer 1 + Layer 2 provide **100% of the source code** for all **17 Windows driver entries** listed in `winpe_drivers.sancfg` and all **ACPI DXE modules** listed in `efi_modules.sancfg`.
 
 ---
 
@@ -23,12 +23,12 @@ Together, Layer 1 + Layer 2 provide **100% of the source code** for all **15 Win
 
 ```text
 SAN_Device_Itel_P13001L/
-├── board.sancfg              # Board identity, DRAM/FD layout, GOP, UI v2, SMBIOS, LK contract
-├── efi_modules.sancfg        # Declarative 31-module DXE / ACPI / UFS manifest (LIFO-safe)
-├── winpe_drivers.sancfg      # Windows 11 ARM64 driver kit manifest (9 boot_critical + 6 full_os)
+├── board.sancfg              # Board identity, DRAM/FD layout, GOP, UI v2, SMBIOS (Tablet 0x1E), LK contract
+├── efi_modules.sancfg        # Declarative 32-module DXE / ACPI / UFS manifest (LIFO-safe)
+├── winpe_drivers.sancfg      # Windows 11 ARM64 driver kit manifest (9 boot_critical + 8 full_os)
 ├── MemoryMap/
 │   └── README.md             # Dynamic LK FDT memory map & reserved carveout contract
-├── Acpi/                     # Complete Device ACPI Tree (16 iasl-verified .asl files + ACPI_TREE.md)
+├── Acpi/                     # Complete Device ACPI Tree (18 iasl-verified .asl files + ACPI_TREE.md)
 ├── AcpiDxe/                  # Board-specific UEFI ACPI DXE C/INF sources (4 modules, 18 files)
 │   ├── FocalTech_FT8205_Touch/
 │   ├── MID_UART_PogoDock/
@@ -46,14 +46,15 @@ SAN_Device_Itel_P13001L/
 
 ## Live Hardware Verification Status (Windows 11 ARM64 Build 26100)
 
-All **15/15 active ACPI subsystems** and **8/8 ARM64 CPU cores** are natively verified (`Status: Started` in live `pnputil /enum-devices /bus ACPI`):
+All **16/16 active ACPI subsystems**, **8/8 ARM64 CPU cores**, **Modern Standby (`S0ix`)** sleep/wake, and **native Windows 11 Tablet hardware identity** (SMBIOS Type 3 `MiscChassisTablet = 0x1E / 30` + Type 2 Baseboard + `FADT.Preferred_PM_Profile = 8` Slate) are natively verified on physical hardware:
 
 | Subsystem | Controller / Hardware | ACPI `_HID` | Source Location | Status |
 |---|---|---|---|---|
-| **CPU & SMP** | 6× Cortex-A55 + 2× Cortex-A76 (EL2 No-GZ LK) | `ACPI0007` (`CP00..CP07`) | `MT6789_ACPI` | **Verified (8/8 cores)** |
-| **Storage** | MediaTek MT6789 UFSHCI (4 KiB sectors, nested GPT) | `MTKU0001` | `MT6789_Windows_Drivers` | **Verified** |
-| **GPU & Display** | ARM Mali-G57 MC2 + DISP OVL0/DSI0 + FHCTL | `SANI0062` / `SANI0004` | `mt6789-mali-winarm64` | **Verified** |
-| **Backlight & Buttons** | MT6789 DISP PWM & Power/Volume Buttons | `SANI000B` | `MT6789_Windows_Drivers` | **Verified** |
+| **CPU, SMP & Power** | 6× Cortex-A55 + 2× Cortex-A76 (EL2 No-GZ LK, S0ix Modern Standby, SMBIOS Tablet `0x1E`) | `ACPI0007` (`CP00..CP07`) | `MT6789_ACPI` | **Verified (8/8 cores + S0ix)** |
+| **Storage** | MediaTek MT6789 UFSHCI (`4Kn` nested GPT, reported as `SSD (UFS)`) | `MTKU0001` | `MT6789_Windows_Drivers` | **Verified** |
+| **GPU & Display** | ARM Mali-G57 MC2 (Full Native Direct3D 9–12, OpenGL/GLES 3.2, OpenCL 3.0, Vulkan 1.3) + DISP OVL0/DSI0 + FHCTL | `SANI0062` / `SANI0004` | `mt6789-mali-winarm64` | **Verified** |
+| **Hardware Video Codec** | MT6789 `VDEC` + `VENC` (KMDF + H.264 Media Foundation MFT) | `SANI0010` | `MT6789_Windows_Drivers` | **Verified** |
+| **Backlight & Buttons** | MT6789 DISP PWM & Power/Volume Buttons (S0ix backlight sleep/wake) | `SANI000B` | `MT6789_Windows_Drivers` | **Verified** |
 | **Touchscreen & Pen** | FocalTech FT8205 SPI (volatile SRAM FW via UEFI) | `SANI0001` | `Drivers/FocalTech_FT8205_Touch` | **Verified** |
 | **Pogo Dock** | MID UART Magnetic Keyboard & Trackpad | `ROOT\MIDUARTPOGO` | `Drivers/MID_UART_PogoDock` | **Verified** |
 | **Battery & Charger** | MT6366 PMIC PWRAP + Southchip SC89890H | `SANI0005` | `Drivers/MT6366_SC89890H_Battery` | **Verified** |
@@ -86,7 +87,7 @@ See **[Acpi/ACPI_TREE.md](Acpi/ACPI_TREE.md)** for the full `\_SB` diagram, disj
 4. Validate and build `boot-SAN-I-p13001l.img`:
    ```bash
    python3 SAN_UEFI/san.py validate
-   python3 SAN_UEFI/san.py build-uefi --revision 053
+   python3 SAN_UEFI/san.py build-uefi --revision 059
    ```
 
 ---

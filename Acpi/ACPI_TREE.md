@@ -32,7 +32,7 @@ Every ASL file in this directory compiles cleanly with ACPICA `iasl` (zero error
 
 | ASL Source | Device | `_HID` | Subsystem | Primary MMIO / Resources | GIC SPI -> GSIV (`+32`) | Live Windows Status |
 |---|---|---|---|---|---|---|
-| [`DSDT.asl`](DSDT.asl) | `CP00..CP07` | `ACPI0007` | 8× ARM64 CPUs (`6×A55 + 2×A76`, non-S0ix FADT `0x00100000`) | `MADT` + `PPTT` + `GTDT` (`13 MHz`) | PPIs `27/29/30` | **8/8 Started** |
+| [`DSDT.asl`](DSDT.asl) | `CP00..CP07` | `ACPI0007` | 8× ARM64 CPUs (`6×A55 + 2×A76`, S0ix FADT `0x00300000`, PM Profile `8` Slate) | `MADT` + `PPTT` + `GTDT` (`13 MHz`) | PPIs `27/29/30` | **8/8 Started** |
 | [`MtkUfshci.asl`](MtkUfshci.asl) | `UFS0` | `MTKU0001` | MT6789 UFSHCI Storage Controller | `0x11270000` (`0x2300`) | `169` | **Started** |
 | [`MaliGpu.asl`](MaliGpu.asl) + [`MaliGpuDisplay.asl`](MaliGpuDisplay.asl) | `GPU0` | `SANI0004` / `SANI0062` | ARM Mali-G57 MC2 + DISP OVL0/DSI0 + FHCTL | `0x13000000`, `0x14000000..0x14013000` | Mali Job/MMU/GPU IRQs | **Started** |
 | [`DisplayPower.asl`](DisplayPower.asl) | `DPW0` | `SANI000B` | Display Backlight PWM & Physical Buttons | `0x1100E000` / PWM & GPIO | Polled/VHF | **Started** |
@@ -58,8 +58,8 @@ Every ASL file in this directory compiles cleanly with ACPICA `iasl` (zero error
    - `FocalTechFt8205TouchBootDxe` requires user-extracted volatile touch firmware at FFS GUID `BDC5AF80-86A6-4A48-B40E-F713B1301A01`.
    - `MtkConnSysBtDxe` requires user-extracted `1d_1` ConnSys ROM patch bundle at FFS GUID `9F5B8C3D-1301-4C8A-A4E2-74D108B4A1D1`.
    - **Never commit vendor firmware blobs to public git repositories.** Extract them locally from your own device's stock firmware dump.
-3. **Non-S0ix Baseline `FADT` (`0x00100000`):**
-   Keep `HW_REDUCED_ACPI` (`0x00100000`) without `LOW_POWER_S0_IDLE_CAPABLE` (`0x00200000`) / `_LPI` unless paired with a validated Windows PEP/PoFx storage power contract; advertising S0ix without PEP can trigger `0x0000007B INACCESSIBLE_BOOT_DEVICE` on Windows 11 ARM64.
+3. **Modern Standby (`S0ix`) `FADT` (`0x00300000`) & Storage Safety:**
+   `FADT` enables `HW_REDUCED_ACPI | LOW_POWER_S0_IDLE_CAPABLE` (`0x00300000`) with `Preferred_PM_Profile = 8` (Slate/Tablet), paired with `StorageD3InModernStandby = 0` (applied automatically by `SAN_I_Tools`) so UFS storage remains boot-safe across Modern Standby sleep/wake cycles while avoiding `0x0000007B`.
 4. **Shared Bus Proxies (Zero Overlapping MMIO):**
    - `AUD0` (`I2C6`) exposes a kernel-mode allowlisted proxy for Type-C `AW35615` DRP (`USB0`).
    - `WCN0` (`GPIO`) exposes a kernel-mode allowlisted proxy for camera `RST`/`PDN`/`MCLK` (`CAM0`) and `GPIO 86` `DRVBUS` (`USB0`).

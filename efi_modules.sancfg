@@ -12,7 +12,7 @@
 [san_manifest]
 schema = 2
 target = "itel/p13001l"
-notes  = "Native-verified MT6789/P13001L stack: 8x CPU non-S0ix baseline, Mali-G57 + FHCTL, LVTS, CPUFreq, FocalTech FT8205 Touch, MT6366/SC89890H Battery, MT6366/AW87391 Audio, ISP6s Dual Camera, MT6631 BT5.4 & Wi-Fi, MUSB20 USB2 Host, Gen97 LTE Modem, S-EL1 fTPM 2.0, Pogo Dock, 6-Stage UFS AutoBoot."
+notes  = "Native-verified MT6789/P13001L stack: 8x CPU Modern Standby (S0ix) + SMBIOS Type 2/3 Tablet (0x1E), Mali-G57 + FHCTL, Hardware Video Codec (VDEC+VENC), LVTS, CPUFreq, FocalTech FT8205 Touch, MT6366/SC89890H Battery, MT6366/AW87391 Audio, ISP6s Dual Camera, MT6631 BT5.4 & Wi-Fi, MUSB20 USB2 Host, Gen97 LTE Modem, S-EL1 fTPM 2.0, Pogo Dock, 6-Stage UFS AutoBoot."
 
 # --- Early Platform Bring-Up (APRIORI DXE; GicHandoffDxe runs strictly BEFORE TimerDxe) ---
 [[module]]
@@ -43,7 +43,7 @@ guid        = "14955341-C734-408B-B757-681749BB2B63"
 depex       = "gEfiAcpiTableProtocolGuid AND gEfiSmbiosProtocolGuid"
 enabled     = true
 acpi_hid    = "SANI0004"
-description = "MT6789 verified non-S0ix DSDT/FADT/MADT (6xA55+2xA76)/PPTT/GTDT + Mali GPU SSDT."
+description = "MT6789 verified S0ix DSDT/FADT (HW_REDUCED | S0_IDLE, PM Profile 8 Slate)/MADT (6xA55+2xA76)/PPTT/GTDT + Mali GPU SSDT."
 
 [[module]]
 name        = "SanSmbiosIdentityDxe"
