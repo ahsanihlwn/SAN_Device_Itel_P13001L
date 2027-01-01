@@ -72,18 +72,21 @@ See **[Acpi/ACPI_TREE.md](Acpi/ACPI_TREE.md)** for the full `\_SB` diagram, disj
 
 ---
 
-## Quickstart
+## Quickstart (Build `boot.img` & Deploy Windows 11 ARM64)
 
-1. Clone this repository **with submodules** so all SoC + board ACPI DXEs and Windows drivers are present immediately:
+1. Clone the unified **[SAN_UEFI](https://github.com/ahsanihlwn/SAN_UEFI)** firmware core (automatically pulls pinned `Common/edk2`; `Silicon/MediaTek` and `SanCorePkg` are included) and clone this Device Tree right inside `SAN_UEFI/device/itel/p13001l`:
    ```bash
-   git clone --recurse-submodules https://github.com/ahsanihlwn/SAN_Device_Itel_P13001L.git
+   git clone --recurse-submodules --shallow-submodules https://github.com/ahsanihlwn/SAN_UEFI.git
+   git clone --recurse-submodules https://github.com/ahsanihlwn/SAN_Device_Itel_P13001L.git SAN_UEFI/device/itel/p13001l
    ```
    *(Already cloned without `--recurse-submodules`? Run `git submodule update --init --recursive` inside the folder.)*
-2. Compile the ACPI `.asl` tables (`bash Acpi/build_acpi.sh out_aml`) and compile + test-sign the Windows ARM64 drivers from `Drivers/`, `vendor/MT6789_Windows_Drivers/`, and `vendor/mt6789-mali-winarm64/` with WDK ARM64.
-3. Extract the 3 proprietary runtime firmware blobs from your own device's stock firmware into `LocalFirmware/` (`PrivateTouchPayload.bin`, `PrivateConnSys1d1.bin`, `WIFI_RAM_CODE_soc2_2_1d_1.bin`).
-4. Deploy Windows 11 ARM64 onto `userdata` with **[SAN_I_Tools](https://github.com/ahsanihlwn/SAN_I_Tools)** by passing `--drivers-dir <your-compiled-drivers-folder>`.
-
-> **Note on `SAN_UEFI` Core:** The base `SAN_UEFI` firmware build core (`SanCorePkg` / `san.py`) is not yet published as a standalone public repository; all open-source board ACPI tables, ACPI DXEs, and Windows ARM64 driver sources live here and in the linked `vendor/` submodules.
+2. Extract the 3 proprietary runtime firmware blobs from your own device's stock firmware into `SAN_UEFI/LocalFirmware/` (`PrivateTouchPayload.bin`, `PrivateConnSys1d1.bin`, `WIFI_RAM_CODE_soc2_2_1d_1.bin`).
+3. Validate and build the flashable UEFI `boot-SAN-I-p13001l.img` (Linux / WSL2 for full EDK II FV + `boot.img`; Windows supports `build-ui`, `build-shim` & DSC/FDF codegen):
+   ```bash
+   python3 SAN_UEFI/san.py --device itel/p13001l validate
+   python3 SAN_UEFI/san.py --device itel/p13001l build-uefi --revision 001
+   ```
+4. Compile + test-sign the Windows ARM64 drivers from `Drivers/`, `vendor/MT6789_Windows_Drivers/`, and `vendor/mt6789-mali-winarm64/` with WDK ARM64, then deploy Windows 11 ARM64 onto `userdata` with **[SAN_I_Tools](https://github.com/ahsanihlwn/SAN_I_Tools)** (`--san-uefi .\SAN_UEFI --drivers-dir <your-compiled-drivers-folder>`).
 
 ---
 
