@@ -7,8 +7,8 @@
 #include <Protocol/AcpiSystemDescriptionTable.h>
 #include <Protocol/AcpiTable.h>
 #include "PlatformTablesDiag.h"
-#include "../../Drivers/AudioAcpiDxe/AudioAml.h"
-#include "../MaliDisplayAcpi/MaliDisplayColdAml.h"
+#include "../../../AcpiDxe/MT6366_AW87391_Audio/AudioAcpiDxe/AudioAml.h"
+#include "../../../vendor/MT6789_ACPI/ARM_Mali-G57_MC2/MaliDisplayAcpiDxe/MaliDisplayColdAml.h"
 #include "GpuDvfsAml.h"
 #include "CpuFreqAml.h"
 #include "GpuDvfsHandoff.h"
@@ -29,7 +29,7 @@ STATIC UINT8 mPatchedGpuLvtsAml[sizeof (mGpuLvtsAml)];
 /* Install split audio before exposing the Mali divider, and undo in reverse. */
 STATIC CONST GPU_HANDOFF_TABLE mTables[] = {
   { mAudioAml, sizeof (mAudioAml), mAudioSplitAml, sizeof (mAudioSplitAml) },
-  { mP13001lMaliDisplayColdAml, sizeof (mP13001lMaliDisplayColdAml), mGpuDvfsAml, sizeof (mGpuDvfsAml) },
+  { mMt6789MaliDisplayColdAml, sizeof (mMt6789MaliDisplayColdAml), mGpuDvfsAml, sizeof (mGpuDvfsAml) },
   { NULL, 0, mPatchedGpuLvtsAml, sizeof (mPatchedGpuLvtsAml) },
   { NULL, 0, mP13001LCpuFreqAml, sizeof (mP13001LCpuFreqAml) }
 };

@@ -20,7 +20,7 @@
   MdeModulePkg/MdeModulePkg.dec
   ShellPkg/ShellPkg.dec
   P13001LPkg/P13001LPkg.dec
-  SanIFirmwarePkg/SanIFirmwarePkg.dec
+  SanCorePkg/SanCorePkg.dec
 
 [LibraryClasses]
   BaseMemoryLib

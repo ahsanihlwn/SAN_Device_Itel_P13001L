@@ -4,7 +4,7 @@
  */
 #include <Uefi.h>
 #include <Library/ArmLib.h>
-#include "../../../../../Common/edk2/ArmPkg/Drivers/CpuDxe/CpuDxe.h"
+#include "Upstream/CpuDxe.h"
 #include "IrqGate.h"
 #define MTK_BOOTINFO_EDK2
 #include "BootInfo.h"
@@ -20,7 +20,7 @@ STATIC VOID P13001LSyncCacheConfig(EFI_CPU_ARCH_PROTOCOL *Cpu) {
 #define ArmEnableInterrupts P13001LDeferredEnableInterrupts
 #define SyncCacheConfig P13001LSyncCacheConfig
 #define CpuDxeInitialize P13001LOriginalCpuInitialize
-#include "../../../../../Common/edk2/ArmPkg/Drivers/CpuDxe/CpuDxe.c"
+#include "Upstream/CpuDxe.c"
 #undef CpuDxeInitialize
 #undef SyncCacheConfig
 #undef ArmEnableInterrupts
