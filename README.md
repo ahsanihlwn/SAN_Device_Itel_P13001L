@@ -1,6 +1,6 @@
 # SAN_Device_Itel_P13001L
 
-Official **RennsProject SAN I** UEFI Device Tree, **Device ACPI Tree**, and **Windows 11 ARM64 Driver Source** repository for the **itel VistaTab 30 Pro** (`itel/p13001l`, MediaTek MT6789, 8 GiB LPDDR4X, UFS).
+Official **SAN UEFI I** (**SAN UEFI**, Generation **I** — by **RennsProject**) Device Tree, **Device ACPI Tree**, and **Windows 11 ARM64 Driver Source** repository for the **itel VistaTab 30 Pro** (`itel/p13001l`, MediaTek MT6789 / Helio G99, 8 GiB LPDDR4X, UFS).
 
 Common MediaTek MT6789 SoC repositories are linked directly as **Git Submodules** under `vendor/` (single source of truth — zero duplicated code), so one recursive clone gives you the **complete ACPI DXE + Windows/WinPE driver source tree** matching `efi_modules.sancfg` and `winpe_drivers.sancfg`:
 
