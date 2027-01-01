@@ -1,0 +1,19 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LBootInfoLib
+  FILE_GUID = D80B81FA-6F44-4A3A-937C-B2F41EBFD26A
+  MODULE_TYPE = BASE
+  VERSION_STRING = 0.1
+  LIBRARY_CLASS = BootInfoLib
+
+[Sources]
+  BootInfo.c
+  Scanout.c
+  Trace.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  P13001LPkg/P13001LPkg.dec
+
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2 -mgeneral-regs-only -mstrict-align

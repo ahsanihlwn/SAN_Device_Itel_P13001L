@@ -1,0 +1,40 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LSec
+  FILE_GUID = 7FD16650-5B90-43F9-B660-30A7B967960A
+  MODULE_TYPE = SEC
+  VERSION_STRING = 0.1
+[Sources]
+  PrePi.c
+  ModuleEntryPoint.S
+[Packages]
+  ArmPkg/ArmPkg.dec
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  ArmLib
+  BaseLib
+  CacheMaintenanceLib
+  DebugLib
+  ExtractGuidedSectionLib
+  HobLib
+  LzmaDecompressLib
+  MemoryAllocationLib
+  MemoryInitPeiLib
+  PrePiHobListPointerLib
+  PrePiLib
+  SerialPortLib
+  BootInfoLib
+[Guids]
+  gP13001LBootInfoHobGuid
+[FixedPcd]
+  gArmTokenSpaceGuid.PcdFdBaseAddress
+  gArmTokenSpaceGuid.PcdFdSize
+  gArmTokenSpaceGuid.PcdFvBaseAddress
+  gArmTokenSpaceGuid.PcdFvSize
+  gEmbeddedTokenSpaceGuid.PcdPrePiCpuIoSize
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

@@ -6,8 +6,9 @@ All notable changes to **SAN_Device_Itel_P13001L** (itel VistaTab 30 Pro board A
 
 - **Single-Source Submodule Wiring (`.gitmodules`, `vendor/`):**
   - Linked `MT6789_ACPI`, `MT6789_Windows_Drivers`, and `mt6789-mali-winarm64` under `vendor/` as Git submodules so `git clone --recurse-submodules` produces a complete, self-contained ACPI DXE + Windows/WinPE driver source tree with zero duplicated files.
-- **Completed Missing Board ACPI DXE Source (`AcpiDxe/FocalTech_FT8205_Touch/TouchBootDxe/`):**
-  - Added `TouchBootDxeCandidate` volatile FocalTech FT8205 firmware recovery & ACPI DXE source alongside its SPI/recovery helper library sources (complementing the newly added `MaliDisplayAcpiDxe` and `UfsAcpi` sources in `vendor/MT6789_ACPI`).
+- **Completed Missing Board ACPI DXE Source & EDK II Boot Package (`AcpiDxe/`, `P13001LPkg/`):**
+  - Added `P13001LPkg/` pure-source EDK II platform package (`BootShim`, `PrePi`, `LkHandoffDxe` GOP, `GicHandoffDxe`, `BootProgressDxe`, `CpuDxe`, `AutoBoot` + 6-stage UFS `UfsWake`..`UserdataView`, `Fastboot`, `RamLoad`, `InstallerRam`, `PlatformCheck`, `BootCheck`) and restored all 32 boot modules in `efi_modules.sancfg`.
+  - Fixed all 5 board `AcpiDxe/` `.inf` manifests (`TouchBootDxe`, `TouchAcpiDxe`, `PogoKeyboardDxe`, `AudioAcpiDxe`, `BatteryAcpiDxe`) to remove broken `../../` paths (`22/22` C files verified with ARM64 `clang -fsyntax-only`), paired with `vendor/MT6789_ACPI` (`Mt6789Pkg.dec` + `41/41` ARM64 `clang` clean).
 - **Eliminated Local `FINAL_DRIVER` & Missing-Tool References (`efi_modules.sancfg`, `winpe_drivers.sancfg`):**
   - Replaced all local PC `@FINAL_DRIVER/...` and `final_driver_rel` paths with real paths inside the cloned repository (`vendor/...`, `AcpiDxe/...`, `Drivers/...`).
   - Removed 8 optional CLI tool entries from `winpe_drivers.sancfg` that had no published source code; every remaining driver and companion entry maps directly to source code present in the clone.

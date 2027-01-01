@@ -1,0 +1,35 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LUsbCdcHostCandidate
+  FILE_GUID = 6E242FCF-AE1C-43C1-9F4B-1CA92CE41F85
+  MODULE_TYPE = DXE_DRIVER
+  LIBRARY_CLASS = SerialPortLib|DXE_DRIVER
+  CONSTRUCTOR = UsbConsoleConstructor
+[Sources]
+  UsbCdcSerialPortLib.c
+  UsbCdcHandoff.c
+  UsbCdcHandoff.h
+  UsbCdcDetach.c
+  UsbCdcDetach.h
+  UsbBoard.c
+  UsbBoard.h
+  CdcControl.c
+  CdcControl.h
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  FdtLib
+  HobLib
+  IoLib
+  TimerLib
+  UefiBootServicesTableLib
+[Guids]
+  gP13001LBootInfoHobGuid
+  gEfiEventExitBootServicesGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2
+

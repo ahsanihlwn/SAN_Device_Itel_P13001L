@@ -14,10 +14,10 @@
 #include <Protocol/AbsolutePointer.h>
 #include <Protocol/DevicePath.h>
 #include <Protocol/SimpleFileSystem.h>
-#include "../../Applications/UfsAudit/Sha256.h"
+#include "Lib/Sha256.h"
 #include "BootInfo.h"
 #include "RecoveryGuard.h"
-#include "../../Applications/Fastboot/BootloaderConfig.h"
+#include "BootloaderConfig.h"
 extern EFI_GUID gP13001LBootInfoHobGuid;
 extern int TouchRecoverRun(const unsigned char *,unsigned int,
  int (*)(void *,unsigned int,unsigned int *),int (*)(void *,unsigned int,unsigned int),

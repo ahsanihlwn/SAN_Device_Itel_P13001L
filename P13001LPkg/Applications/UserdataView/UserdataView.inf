@@ -1,0 +1,22 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UserdataView
+  FILE_GUID = 347845E1-A54D-4D1E-91AB-503133554456
+  MODULE_TYPE = UEFI_DRIVER
+  ENTRY_POINT = UefiMain
+[Sources]
+  UserdataView.c
+  WindowCheck.c
+[Packages]
+  MdePkg/MdePkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseMemoryLib
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+[Protocols]
+  gEfiBlockIoProtocolGuid
+  gEfiDevicePathProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

@@ -12,8 +12,8 @@
 #include <libfdt.h>
 #include "BootInfo.h"
 #include "PlatformTablesDiag.h"
-#include "../../Applications/Fastboot/BootloaderConfig.h"
-#include "../../Applications/TouchAcpiCandidate/P130TouchAml.h"
+#include "BootloaderConfig.h"
+#include "Lib/P130TouchAml.h"
 extern EFI_GUID gP13001LBootInfoHobGuid;
 typedef struct { UINT64 Signature; UINTN TableKey; } TOUCH_ACPI_MARKER;
 #define MARKER_SIGNATURE SIGNATURE_64('P','1','3','T','O','U','C','1')

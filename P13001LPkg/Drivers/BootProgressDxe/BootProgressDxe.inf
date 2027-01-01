@@ -1,0 +1,30 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LBootProgressDxe
+  FILE_GUID = 20CA4B02-7291-4B83-93E5-6C78ECCCD348
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = BootProgressEntry
+[Sources]
+  BootProgressDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BootInfoLib
+  DebugLib
+  HobLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+[Guids]
+  gP13001LBootInfoHobGuid
+[Protocols]
+  gEfiCpuArchProtocolGuid
+  gEfiRuntimeArchProtocolGuid
+  gHardwareInterruptProtocolGuid
+  gEfiTimerArchProtocolGuid
+  gEfiVariableWriteArchProtocolGuid
+[Depex]
+  TRUE
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

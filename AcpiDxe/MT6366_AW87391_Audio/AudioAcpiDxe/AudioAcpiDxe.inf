@@ -8,8 +8,8 @@
 [Sources]
   AudioAcpiDxe.c
   AudioBoardCheck.c
-  ../../Library/AudioCore/MtkAw87391AudioCore.c
-  ../../Applications/Fastboot/BootloaderConfig.c
+  ../../../Drivers/MT6366_AW87391_Audio/AudioCore/MtkAudioCore.c
+  ../../../vendor/MT6789_ACPI/Mt6789Pkg/Library/BootloaderConfig/BootloaderConfig.c
 
 [Packages]
   MdePkg/MdePkg.dec

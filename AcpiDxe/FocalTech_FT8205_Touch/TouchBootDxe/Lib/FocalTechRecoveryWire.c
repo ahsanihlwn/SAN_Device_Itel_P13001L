@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: BSD-2-Clause-Patent */
 #include "FocalTechRecoveryWire.h"
 #include "FocalTechFw.h"
-#include "../FocalTechWireLib/FocalTechWire.h"
+#include "FocalTechWire.h"
 int P13FtsRecoveryWireRead(void *context,uint8_t cmd,uint8_t *out,uint32_t n) {
  P13_FTS_RECOVERY_WIRE *w=context;const uint8_t *payload;uint32_t i,total;int exchanged;
  if(!w || !w->Exchange || !w->StallUs || !w->Tx || !w->Rx || !out || !n || n>65535u)return 0;

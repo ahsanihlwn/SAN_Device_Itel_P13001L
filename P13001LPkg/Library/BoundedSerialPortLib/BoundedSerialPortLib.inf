@@ -1,0 +1,16 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LBoundedSerialPortLib
+  FILE_GUID = 10BCABFC-5325-468D-84B3-814CCB434C0A
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = SerialPortLib
+[Sources]
+  BoundedSerialPortLib.c
+[Packages]
+  MdePkg/MdePkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  IoLib
+  BootInfoLib
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

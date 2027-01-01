@@ -35,9 +35,10 @@ SAN_Device_Itel_P13001L/
 │   └── README.md             # Dynamic LK FDT memory map & reserved carveout contract
 ├── Acpi/                     # Complete Device ACPI Tree (18 iasl-verified .asl files + build_acpi.sh)
 ├── AcpiDxe/                  # Board-specific UEFI ACPI DXE sources (FocalTech TouchBootDxe + TouchAcpiDxe, Pogo, Audio, Battery)
+├── P13001LPkg/               # Board EDK II boot package (BootShim, PrePi, LkHandoffDxe GOP, GicHandoffDxe, CpuDxe, 6-stage UFS AutoBoot, Fastboot, RamLoad)
 ├── Drivers/                  # Board-specific Windows 11 ARM64 driver sources (Touch, Pogo, Battery, Audio, Camera Sensors)
 └── vendor/                   # Git Submodules (populated automatically by --recurse-submodules)
-    ├── MT6789_ACPI/          # Common MT6789 ACPI .asl + EDK II DXE sources (14 modules)
+    ├── MT6789_ACPI/          # Common MT6789 ACPI .asl + EDK II DXE sources + Mt6789Pkg.dec (14 modules)
     ├── MT6789_Windows_Drivers/  # Common MT6789 Windows 11 ARM64 drivers & companion tools (12 modules)
     └── mt6789-mali-winarm64/ # Native ARM Mali-G57 MC2 WDDM 2.9 GPU driver
 ```

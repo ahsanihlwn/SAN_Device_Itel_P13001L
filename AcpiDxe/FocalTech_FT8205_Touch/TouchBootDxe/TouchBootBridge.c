@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: BSD-2-Clause-Patent */
 /* Reuse the native-tested recovery transport in this isolated candidate. */
-#include "../../Applications/TouchRecover/TouchRecoverBridge.c"
-#include "../../Library/FocalTechFrameLib/FocalTechFrame.h"
+#include "Lib/TouchRecoverBridge.c"
+#include "Lib/FocalTechFrame.h"
 
 int TouchBootReadIdentity(int (*read)(void *,unsigned int,unsigned int *),
  int (*write)(void *,unsigned int,unsigned int),void (*stall)(void *,unsigned int),

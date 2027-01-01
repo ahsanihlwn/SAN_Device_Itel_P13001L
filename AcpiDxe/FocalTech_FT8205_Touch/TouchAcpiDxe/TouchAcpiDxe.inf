@@ -6,7 +6,7 @@
   ENTRY_POINT = TouchAcpiDxeEntry
 [Sources]
   TouchAcpiDxe.c
-  ../../Applications/Fastboot/BootloaderConfig.c
+  ../../../vendor/MT6789_ACPI/Mt6789Pkg/Library/BootloaderConfig/BootloaderConfig.c
 [Packages]
   MdePkg/MdePkg.dec
   EmbeddedPkg/EmbeddedPkg.dec

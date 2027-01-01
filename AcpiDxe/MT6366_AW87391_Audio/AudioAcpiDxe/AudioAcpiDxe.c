@@ -18,6 +18,7 @@
  *   Mali, Battery, BT5.4, Wi-Fi, and OS boot remain completely unaffected.
  */
 #include <PiDxe.h>
+#include <Guid/EventGroup.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
@@ -27,7 +28,7 @@
 #include <Library/UefiLib.h>
 #include <Protocol/AcpiTable.h>
 #include "PlatformTablesDiag.h"
-#include "MtkAw87391AudioCore.h"
+#include "../../../Drivers/MT6366_AW87391_Audio/AudioCore/MtkAudioCore.h"
 #include "AudioAml.h"
 
 EFI_STATUS MtkAw87391AudioDxeBoardCheck(VOID);

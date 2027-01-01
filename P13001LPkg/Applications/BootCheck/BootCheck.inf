@@ -1,0 +1,22 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = BootCheck
+  FILE_GUID = 8BBA270D-BD01-449A-83CC-C271AEE1CF66
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+  VERSION_STRING = 0.1
+[Sources]
+  BootCheck.c
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+[LibraryClasses]
+  BaseMemoryLib
+  MemoryAllocationLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+[Guids]
+  gFdtTableGuid
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid

@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: BSD-2-Clause-Patent
  * Adapter only; the entry point must perform board, clock, hash and guard checks. */
-#include "../../Library/MtkSpiPlanLib/MtkSpiLongTransfer.h"
-#include "../../Library/FocalTechFwLib/FocalTechRecovery.h"
-#include "../../Library/FocalTechFwLib/FocalTechRecoveryWire.h"
+#include "MtkSpiLongTransfer.h"
+#include "FocalTechRecovery.h"
+#include "FocalTechRecoveryWire.h"
 typedef struct {
  P13_SPI_PROBE_IO Spi;
  P13_FTS_RECOVERY_WIRE Wire;

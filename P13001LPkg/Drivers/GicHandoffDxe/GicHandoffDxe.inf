@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LGicHandoffDxe
+  FILE_GUID = F0ED83EC-1C10-4387-A808-2197F40B0C13
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = GicHandoffEntry
+[Sources]
+  GicHandoffDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  ArmPkg/ArmPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  ArmGicLib
+  BootInfoLib
+  DebugLib
+  IoLib
+  PcdLib
+  UefiDriverEntryPoint
+[Pcd]
+  gArmTokenSpaceGuid.PcdGicDistributorBase
+  gArmTokenSpaceGuid.PcdGicRedistributorsBase
+  gArmTokenSpaceGuid.PcdArmArchTimerIntrNum
+[Protocols]
+  gEfiCpuArchProtocolGuid
+  gHardwareInterruptProtocolGuid
+[Depex]
+  gEfiCpuArchProtocolGuid AND gHardwareInterruptProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

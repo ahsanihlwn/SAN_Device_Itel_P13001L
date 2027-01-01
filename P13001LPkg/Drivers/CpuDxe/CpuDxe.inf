@@ -1,0 +1,49 @@
+# Board-scoped wrapper for upstream ArmPkg CpuDxe.
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = ArmCpuDxe
+  FILE_GUID = B8D9777E-D72A-451F-9BDB-BAFB52A68415
+  MODULE_TYPE = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT = CpuDxeInitialize
+[Sources]
+  CpuDxeGate.c
+  IrqGate.c
+  IrqGate.h
+  Upstream/CpuMmuCommon.c
+  Upstream/Exception.c
+  Upstream/AArch64/Mmu.c
+[Packages]
+  ArmPkg/ArmPkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BootInfoLib
+  ArmLib
+  ArmMmuLib
+  BaseMemoryLib
+  CacheMaintenanceLib
+  CpuLib
+  CpuExceptionHandlerLib
+  DebugLib
+  DefaultExceptionHandlerLib
+  DxeServicesTableLib
+  HobLib
+  PeCoffGetEntryPointLib
+  UefiDriverEntryPoint
+  UefiLib
+[Protocols]
+  gEfiCpuArchProtocolGuid
+[Guids]
+  gEfiDebugImageInfoTableGuid
+  gArmMpCoreInfoGuid
+  gIdleLoopEventGuid
+  gEfiVectorHandoffTableGuid
+[Pcd]
+  gArmTokenSpaceGuid.PcdVFPEnabled
+[FeaturePcd]
+  gArmTokenSpaceGuid.PcdDebuggerExceptionSupport
+[Depex]
+  gHardwareInterruptProtocolGuid OR gHardwareInterrupt2ProtocolGuid

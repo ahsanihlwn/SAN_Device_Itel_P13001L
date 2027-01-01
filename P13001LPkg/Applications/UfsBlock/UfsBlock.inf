@@ -1,0 +1,35 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UfsBlock
+  FILE_GUID = 5F7EAAE8-AD72-4EF9-A311-3E075CD002BE
+  MODULE_TYPE = UEFI_DRIVER
+  ENTRY_POINT = UefiMain
+[Sources]
+  UfsBlock.c
+  newHandoff.c
+  ../UfsRead/ReadWire.c
+  ../Fastboot/BootloaderConfig.c
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DmaLib
+  FdtLib
+  HobLib
+  IoLib
+  RecoveryGuardLib
+  TimerLib
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+[Guids]
+  gP13001LBootInfoHobGuid
+  gEfiEventExitBootServicesGuid
+[Protocols]
+  gEfiBlockIoProtocolGuid
+  gEfiDevicePathProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

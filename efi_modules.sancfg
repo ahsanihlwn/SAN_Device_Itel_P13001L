@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: BSD-2-Clause-Patent
 # ==============================================================================
-# SAN_UEFI Device Tree — Declarative EFI / DXE / ACPI Module Manifest
+# SAN_UEFI Device Tree — Complete 32-Module EFI / DXE / ACPI Manifest
 # Target: itel VistaTab 30 Pro (P13001L / MediaTek MT6789)
 #
-# Clone with submodules so every common SoC ACPI DXE resolves directly:
+# Clone with submodules so every SoC + board source exists right in this clone:
 #   git clone --recurse-submodules https://github.com/ahsanihlwn/SAN_Device_Itel_P13001L.git
 #
-# Source mapping (single source of truth — zero duplicated files):
+# Source mapping (single source of truth — zero duplicated code):
 #   - Common MT6789 ACPI DXE sources : vendor/MT6789_ACPI/  (Git submodule)
-#   - Board-specific ACPI DXE sources: AcpiDxe/             (this repository)
+#   - Board ACPI DXE sources         : AcpiDxe/             (this repository)
+#   - Board EDK II boot/UFS package  : P13001LPkg/          (this repository)
 #   - User-extracted volatile blobs  : LocalFirmware/       (extracted locally from stock firmware)
 # ==============================================================================
 
@@ -17,11 +18,26 @@ schema = 2
 target = "itel/p13001l"
 notes  = "Native-verified MT6789/P13001L stack: 8x CPU Modern Standby (S0ix) + SMBIOS Type 2/3 Tablet (0x1E), Mali-G57 + FHCTL, Hardware Video Codec (VDEC+VENC), LVTS, CPUFreq, FocalTech FT8205 Touch, MT6366/SC89890H Battery, MT6366/AW87391 Audio, ISP6s Dual Camera, MT6631 BT5.4 & Wi-Fi, MUSB20 USB2 Host, Gen97 LTE Modem, S-EL1 fTPM 2.0, Pogo Dock, 6-Stage UFS AutoBoot."
 
-# ==============================================================================
-# 1. ACPI DXE & ACPI App Providers (100% present in this recursive clone)
-# ==============================================================================
+# --- Early Platform Bring-Up (APRIORI DXE; GicHandoffDxe runs strictly BEFORE TimerDxe) ---
+[[module]]
+name        = "BootProgressDxe"
+category    = "Drivers"
+kind        = "dxe_inf"
+source      = "P13001LPkg/Drivers/BootProgressDxe/BootProgressDxe.inf"
+enabled     = true
+apriori     = true
+description = "Early DXE visual/trace milestone observer."
 
-# --- Core ACPI + CPU Topology + Mali Base ---
+[[module]]
+name        = "GicHandoffDxe"
+category    = "Drivers"
+kind        = "dxe_inf"
+source      = "P13001LPkg/Drivers/GicHandoffDxe/GicHandoffDxe.inf"
+enabled     = true
+apriori     = true
+description = "MT6789 GICv3 handoff hygiene before TimerDxe & OS ExitBootServices."
+
+# --- Core ACPI + SMBIOS + CPU Topology + Mali Base ---
 [[module]]
 name        = "SanSmbiosAndTablesDxe"
 category    = "Core"
@@ -31,9 +47,26 @@ guid        = "14955341-C734-408B-B757-681749BB2B63"
 depex       = "gEfiAcpiTableProtocolGuid AND gEfiSmbiosProtocolGuid"
 enabled     = true
 acpi_hid    = "SANI0004"
-description = "MT6789 S0ix DSDT/FADT (HW_REDUCED | S0_IDLE, PM Profile 8 Slate)/MADT (6xA55+2xA76)/PPTT/GTDT + Mali GPU SSDT."
+description = "MT6789 verified S0ix DSDT/FADT (HW_REDUCED | S0_IDLE, PM Profile 8 Slate)/MADT (6xA55+2xA76)/PPTT/GTDT + Mali GPU SSDT."
 
-# --- Display PWM/Buttons & Mali Display/FHCTL ---
+[[module]]
+name        = "SanSmbiosIdentityDxe"
+category    = "Core"
+kind        = "dxe_inf"
+source      = "SanCorePkg/Drivers/SanSmbiosDxe/SanSmbiosDxe.inf"
+enabled     = true
+load_after  = ["SanSmbiosAndTablesDxe"]
+description = "Publishes canonical RennsProject SAN I SMBIOS Type 0/1/2/3 tables including DMTF Tablet chassis (0x1E)."
+
+# --- Display GOP, Mali Display/FHCTL & PWM/Buttons ---
+[[module]]
+name        = "LkHandoffDxe"
+category    = "Display"
+kind        = "dxe_inf"
+source      = "P13001LPkg/Drivers/LkHandoffDxe/LkHandoffDxe.inf"
+enabled     = true
+description = "Publishes authentic physical GOP inherited from LK OVL0/OVL0_2L scanout."
+
 [[module]]
 name        = "DisplayPowerAcpiDxe"
 category    = "Display"
@@ -80,10 +113,10 @@ name        = "PrivateTouchPayload"
 category    = "Touch"
 kind        = "freeform_raw"
 # User-extracted volatile touch firmware binary (NOT distributed in this repo)
-source      = "LocalFirmware/PrivateTouchPayload.bin"
+source      = "@WORKSPACE/LocalFirmware/PrivateTouchPayload.bin"
 guid        = "BDC5AF80-86A6-4A48-B40E-F713B1301A01"
 enabled     = true
-description = "Volatile FocalTech FT8205 SPI firmware payload extracted locally from stock firmware."
+description = "Volatile FocalTech FT8205 SPI firmware payload uploaded at UEFI boot."
 
 # --- Power: MT6366 + SC89890H Battery ---
 [[module]]
@@ -167,10 +200,10 @@ name        = "PrivateConnSys1d1"
 category    = "Wireless"
 kind        = "freeform_raw"
 # User-extracted MT6631 1d_1 ROM patch bundle (NOT distributed in this repo)
-source      = "LocalFirmware/PrivateConnSys1d1.bin"
+source      = "@WORKSPACE/LocalFirmware/PrivateConnSys1d1.bin"
 guid        = "9F5B8C3D-1301-4C8A-A4E2-74D108B4A1D1"
 enabled     = true
-description = "MT6631 ConnSys MCU/BT/Wi-Fi 1d_1 ROM patch bundle extracted locally from stock firmware."
+description = "MT6631 ConnSys MCU/BT/Wi-Fi 1d_1 ROM patch bundle loaded into EMI by ConnSysBtDxe."
 
 # --- Cellular Modem & Hardware fTPM 2.0 ---
 [[module]]
@@ -195,7 +228,39 @@ acpi_hid    = "MSFT0101"
 load_before = ["ModemAcpiDxe"]
 description = "TrustKernel S-EL1 Hardware fTPM 2.0 (MSFT0101 + TPM2 Rev 4) provider."
 
-# --- UFS Storage ACPI Handoff ---
+# --- 6-Stage Autonomous UFS Bootstrap & OS AutoBoot ---
+[[module]]
+name        = "AutoBoot"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/AutoBoot/AutoBoot.inf"
+enabled     = true
+description = "6-stage on-device UFS bootstrap + USB agent listener + OS loader dispatch."
+
+[[module]]
+name        = "UfsWake"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/UfsWake/UfsWake.inf"
+enabled     = true
+description = "Stage 1: UFS host controller wake & link startup."
+
+[[module]]
+name        = "UfsPowerProfile"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/UfsPowerProfile/UfsPowerProfile.inf"
+enabled     = true
+description = "Stage 2: HS G3x2 Series B FAST power profile negotiation."
+
+[[module]]
+name        = "UfsRead"
+category    = "Storage"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/UfsRead/UfsRead.inf"
+enabled     = true
+description = "Stage 3: UFS SCSI inquiry/read readiness check."
+
 [[module]]
 name        = "UfsAcpi"
 category    = "Storage"
@@ -204,37 +269,67 @@ source      = "vendor/MT6789_ACPI/MT6789_UFSHCI_Storage/UfsAcpi/UfsAcpi.inf"
 guid        = "569AE380-D51C-43B1-9B0C-554653414350"
 enabled     = true
 acpi_hid    = "MTKU0001"
-description = "MT6789 UFSHCI ACPI SSDT handoff (ACPI\\MTKU0001 matching MtkUfshciBus.inf)."
-
-# ==============================================================================
-# 2. Standalone Modular ACPI SSDTs (compiled with iasl from Acpi/)
-# ==============================================================================
-[[module]]
-name        = "CpuFreqAcpi"
-category    = "Core"
-kind        = "acpi_asl"
-source      = "Acpi/CpuFreq.asl"
-enabled     = true
-acpi_hid    = "SANI000D"
-description = "MT6789 big.LITTLE CPU Frequency Governor ACPI\\SANI000D SSDT."
+description = "Stage 4: MT6789 UFSHCI ACPI SSDT handoff (ACPI\\MTKU0001 matching MtkUfshciBus.inf)."
 
 [[module]]
-name        = "GpuThermalAcpi"
-category    = "Core"
-kind        = "acpi_asl"
-source      = "Acpi/GpuThermalSensor.asl"
-enabled     = true
-acpi_hid    = "SANI0063"
-description = "MT6789 LVTS Thermal Sensor ACPI\\SANI0063 SSDT."
+name            = "UfsBlock"
+category        = "Storage"
+kind            = "app_inf"
+source          = "P13001LPkg/Applications/UfsBlock/UfsBlock.inf"
+enabled         = true
+fv_placement    = "freeform_pe32"
+guid            = "5F7EAAE8-AD72-4EF9-A311-3E075CD002BE"
+efi_output_name = "UfsBlock.efi"
+description     = "Stage 5: Resident UFS BlockIo driver (FREEFORM PE32 launched by AutoBoot)."
 
-# ==============================================================================
-# 3. SAN_UEFI Firmware Core Modules (provided by SAN_UEFI core workspace)
-# ==============================================================================
 [[module]]
-name        = "SanSmbiosIdentityDxe"
-category    = "Core"
-kind        = "dxe_inf"
-source      = "SanCorePkg/Drivers/SanSmbiosDxe/SanSmbiosDxe.inf"
+name            = "UserdataView"
+category        = "Storage"
+kind            = "app_inf"
+source          = "P13001LPkg/Applications/UserdataView/UserdataView.inf"
+enabled         = true
+fv_placement    = "freeform_pe32"
+guid            = "347845E1-A54D-4D1E-91AB-503133554456"
+efi_output_name = "UserdataView.efi"
+description     = "Stage 6: Bounded userdata nested GPT view (exposes ESP & Windows NTFS)."
+
+# --- UEFI Fastboot, RAM ISO Installer & Diagnostics ---
+[[module]]
+name        = "Fastboot"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/Fastboot/Fastboot.inf"
 enabled     = true
-load_after  = ["SanSmbiosAndTablesDxe"]
-description = "Publishes canonical RennsProject SAN I SMBIOS Type 0/1/2/3 tables including DMTF Tablet chassis (0x1E)."
+description = "Reboot cleanly into LK Fastboot from UEFI Shell or Setup UI."
+
+[[module]]
+name        = "RamLoad"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/RamLoad/RamLoad.inf"
+enabled     = true
+description = "Receive EFI/FAT/ISO payloads over USB CDC into RAM disk."
+
+[[module]]
+name        = "InstallerRam"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/RamLoad/InstallerRam.inf"
+enabled     = true
+description = "Receive multi-GiB sparse installer disk images over USB CDC into RAM."
+
+[[module]]
+name        = "PlatformCheck"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/PlatformCheck/PlatformCheck.inf"
+enabled     = true
+description = "Inspect CurrentEL, GIC, Timer, FDT, ACPI, and SMBIOS state."
+
+[[module]]
+name        = "BootCheck"
+category    = "Tools"
+kind        = "app_inf"
+source      = "P13001LPkg/Applications/BootCheck/BootCheck.inf"
+enabled     = true
+description = "Verify BootInfo HOB and GOP framebuffer handoff."

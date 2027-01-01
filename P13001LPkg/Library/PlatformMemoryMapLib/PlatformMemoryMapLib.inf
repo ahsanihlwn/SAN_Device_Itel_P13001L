@@ -1,0 +1,21 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LPlatformMemoryMapLib
+  FILE_GUID = E2122660-281B-41AD-8425-3945B77B4A3D
+  MODULE_TYPE = BASE
+  VERSION_STRING = 0.1
+  LIBRARY_CLASS = PlatformMemoryMapLib
+[Sources]
+  PlatformMemoryMapLib.c
+[Packages]
+  MdePkg/MdePkg.dec
+  ArmPkg/ArmPkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  BootInfoLib
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

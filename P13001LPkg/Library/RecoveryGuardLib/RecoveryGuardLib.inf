@@ -1,0 +1,13 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LRecoveryGuardLib
+  FILE_GUID = 61FB35E0-A67C-48A1-97F9-600A5D8E4030
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = RecoveryGuardLib
+[Sources]
+  RecoveryGuard.c
+[Packages]
+  MdePkg/MdePkg.dec
+  P13001LPkg/P13001LPkg.dec
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

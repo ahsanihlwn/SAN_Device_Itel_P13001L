@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: BSD-2-Clause-Patent */
 #ifndef P13001L_FOCALTECH_FRAME_H
 #define P13001L_FOCALTECH_FRAME_H
-#include "../FocalTechWireLib/FocalTechWire.h"
+#include "FocalTechWire.h"
 
 /* Stock FT8205P SPI path: command 0x01, 84-byte payload, 7-byte header,
  * two-byte CRC. Native transport has returned a CRC-valid recovery marker;

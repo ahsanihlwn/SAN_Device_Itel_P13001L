@@ -12,8 +12,8 @@
 #include <libfdt.h>
 #include "BootInfo.h"
 #include "PlatformTablesDiag.h"
-#include "../../Applications/Fastboot/BootloaderConfig.h"
-#include "../../Applications/TouchAcpiCandidate/FocalTechFt8205TouchAml.h"
+#include "BootloaderConfig.h"
+#include "FocalTechFt8205TouchAml.h"
 extern EFI_GUID gMt6789BootInfoHobGuid;
 typedef struct { UINT64 Signature; UINTN TableKey; } TOUCH_ACPI_MARKER;
 #define MARKER_SIGNATURE SIGNATURE_64('P','1','3','T','O','U','C','1')

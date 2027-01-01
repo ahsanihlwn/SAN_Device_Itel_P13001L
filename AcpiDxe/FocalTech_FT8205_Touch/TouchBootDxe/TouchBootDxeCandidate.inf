@@ -1,25 +1,29 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
 [Defines]
   INF_VERSION = 0x00010005
-  BASE_NAME = P13001LTouchBootDxeCandidate
-  FILE_GUID = BDC5AF80-86A6-4A48-B40E-F713B1301A02
+  BASE_NAME   = P13001LTouchBootDxeCandidate
+  FILE_GUID   = BDC5AF80-86A6-4A48-B40E-F713B1301A02
   MODULE_TYPE = DXE_DRIVER
   ENTRY_POINT = TouchAcpiDxeEntry
+
 [Sources]
   TouchBootAcpi.c
   TouchInit.c
   TouchBootBridge.c
-  ../../Library/MtkSpiPlanLib/MtkSpiLongTransfer.c
-  ../../Library/FocalTechFwLib/FocalTechFw.c
-  ../../Library/FocalTechFwLib/FocalTechRecovery.c
-  ../../Library/FocalTechFwLib/FocalTechRecoveryWire.c
-  ../../Library/FocalTechWireLib/FocalTechWire.c
-  ../../Library/FocalTechFrameLib/FocalTechFrame.c
-  ../../Applications/UfsAudit/Sha256.c
-  ../../Applications/Fastboot/BootloaderConfig.c
+  Lib/MtkSpiLongTransfer.c
+  Lib/FocalTechFw.c
+  Lib/FocalTechRecovery.c
+  Lib/FocalTechRecoveryWire.c
+  Lib/FocalTechWire.c
+  Lib/FocalTechFrame.c
+  Lib/Sha256.c
+  ../../../P13001LPkg/Applications/Fastboot/BootloaderConfig.c
+
 [Packages]
   MdePkg/MdePkg.dec
   EmbeddedPkg/EmbeddedPkg.dec
   P13001LPkg/P13001LPkg.dec
+
 [LibraryClasses]
   BaseLib
   DebugLib
@@ -33,14 +37,18 @@
   UefiBootServicesTableLib
   UefiDriverEntryPoint
   UefiLib
+
 [Guids]
   gP13001LBootInfoHobGuid
   gEfiEventExitBootServicesGuid
+
 [Protocols]
   gEfiAcpiTableProtocolGuid
   gEfiAbsolutePointerProtocolGuid
   gEfiDevicePathProtocolGuid
+
 [Depex]
   gEfiAcpiTableProtocolGuid
+
 [BuildOptions]
   GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2 -ffreestanding

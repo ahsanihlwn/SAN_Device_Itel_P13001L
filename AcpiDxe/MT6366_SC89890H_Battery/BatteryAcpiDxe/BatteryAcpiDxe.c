@@ -5,6 +5,7 @@
  * Shares marker GUID with BATACPI.EFI so both remain mutually idempotent.
  */
 #include <PiDxe.h>
+#include <Guid/EventGroup.h>
 #include <Library/BaseLib.h>
 #include <Library/DebugLib.h>
 #include <Library/HobLib.h>
@@ -15,7 +16,7 @@
 #include <libfdt.h>
 #include "BootInfo.h"
 #include "PlatformTablesDiag.h"
-#include "../../Applications/Fastboot/BootloaderConfig.h"
+#include "BootloaderConfig.h"
 #include "Mtk6366BatteryAml.h"
 
 extern EFI_GUID gMt6789BootInfoHobGuid;

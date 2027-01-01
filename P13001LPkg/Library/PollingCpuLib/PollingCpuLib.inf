@@ -1,0 +1,10 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LPollingCpuLib
+  FILE_GUID = 9E38811C-F3CB-41B7-BCE4-EDDFE6E2B0D5
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = CpuLib
+[Sources.AARCH64]
+  PollingCpuLib.c
+[Packages]
+  MdePkg/MdePkg.dec

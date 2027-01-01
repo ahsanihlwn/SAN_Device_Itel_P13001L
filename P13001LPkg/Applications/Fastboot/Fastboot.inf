@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = Fastboot
+  FILE_GUID = 12C4A2B2-E562-43E9-A192-CEB9CD074925
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+[Sources]
+  Fastboot.c
+  BootloaderConfig.c
+  BootloaderConfig.h
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  ShellPkg/ShellPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseLib
+  FdtLib
+  HobLib
+  IoLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+  UefiLib
+[Guids]
+  gP13001LBootInfoHobGuid
+[Protocols]
+  gEfiShellParametersProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

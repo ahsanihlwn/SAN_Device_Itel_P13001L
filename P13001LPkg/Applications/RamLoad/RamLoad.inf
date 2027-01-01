@@ -1,0 +1,29 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = RamLoad
+  FILE_GUID = E9825827-8DD1-4514-9B0C-F604CA209AE4
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+[Sources]
+  RamLoad.c
+  RamWire.c
+  RamDiskCheck.c
+  RamDiskCheck.h
+  RamWire.h
+[Packages]
+  MdePkg/MdePkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseMemoryLib
+  PrintLib
+  TimerLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+[Guids]
+  gEfiVirtualDiskGuid
+[Protocols]
+  gEfiRamDiskProtocolGuid
+  gEfiBlockIoProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

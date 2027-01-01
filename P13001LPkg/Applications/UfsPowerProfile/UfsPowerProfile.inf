@@ -1,0 +1,29 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UfsPowerProfile
+  FILE_GUID = 7B3D8B57-2E16-42C2-BC5B-33B627BDBF6B
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+[Sources]
+  UfsPowerProfile.c
+  ../Fastboot/BootloaderConfig.c
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  FdtLib
+  HobLib
+  IoLib
+  RecoveryGuardLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+[Guids]
+  gP13001LBootInfoHobGuid
+[Protocols]
+  gEfiLoadedImageProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

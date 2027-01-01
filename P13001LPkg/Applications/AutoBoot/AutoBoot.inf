@@ -1,0 +1,53 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = P13001LAutoBoot
+  FILE_GUID = 8975C88C-8154-4835-99E5-230CD4272BC6
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+
+[Sources]
+  AutoBoot.c
+  AgentRequest.h
+  AgentShell.c
+  GpuDvfsAml.h
+  GpuDvfsHandoff.c
+  GpuDvfsHandoff.h
+  ../../Experimental/GpuClockProbe/FhctlQuery.c
+  ../../Experimental/GpuClockProbe/GpuClockTrial.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ShellPkg/ShellPkg.dec
+  P13001LPkg/P13001LPkg.dec
+  SanIFirmwarePkg/SanIFirmwarePkg.dec
+
+[LibraryClasses]
+  BaseMemoryLib
+  DevicePathLib
+  HobLib
+  IoLib
+  MemoryAllocationLib
+  SanISplashLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiBootManagerLib
+  UefiLib
+
+[Guids]
+  gP13001LBootInfoHobGuid
+  gSanISetupUiFileGuid
+  gUefiShellFileGuid
+
+[Protocols]
+  gEfiAcpiSdtProtocolGuid
+  gEfiAcpiTableProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiFirmwareVolume2ProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
+  gEfiShellParametersProtocolGuid
+  gEfiBlockIoProtocolGuid
+  gEfiLoadedImageProtocolGuid
+
+[BuildOptions]
+  GCC:*_*_AARCH64_CC_FLAGS = -ffreestanding

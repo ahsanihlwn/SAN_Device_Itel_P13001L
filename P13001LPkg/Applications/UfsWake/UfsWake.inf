@@ -1,0 +1,28 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UfsWake
+  FILE_GUID = 3EE3CBF2-890B-433B-B2E9-1A17A8238511
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+[Sources]
+  UfsWake.c
+  ../Fastboot/BootloaderConfig.c
+[Packages]
+  ArmPkg/ArmPkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  MdePkg/MdePkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  ArmSmcLib
+  BaseMemoryLib
+  FdtLib
+  HobLib
+  IoLib
+  RecoveryGuardLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+[Guids]
+  gP13001LBootInfoHobGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

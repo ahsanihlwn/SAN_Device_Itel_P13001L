@@ -1,0 +1,32 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UfsRead
+  FILE_GUID = 8FC84170-A12B-4511-85AA-672DCC02458F
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+[Sources]
+  UfsRead.c
+  ReadWire.c
+  ReadWire.h
+  ../Fastboot/BootloaderConfig.c
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DmaLib
+  FdtLib
+  HobLib
+  IoLib
+  RecoveryGuardLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+[Guids]
+  gP13001LBootInfoHobGuid
+[Protocols]
+  gEfiLoadedImageProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2

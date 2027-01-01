@@ -2,6 +2,7 @@
  * P13001L pogo input, reconstructed from the supplied dock daemon/module,
  * pinctrl and clock-gate tables. UART2 RX only; UART0 debug is independent.
  */
+#include <PiDxe.h>
 #include <Uefi.h>
 #include <Guid/EventGroup.h>
 #include <Guid/ShellVariableGuid.h>
@@ -22,7 +23,7 @@
 #include "BootInfo.h"
 #include "DockKeys.h"
 #include "DockDisplay.h"
-#include "../../Include/PogoDiag.h"
+#include "PogoDiag.h"
 
 extern EFI_GUID gP13001LBootInfoHobGuid;
 #define QUEUE_SIZE 32

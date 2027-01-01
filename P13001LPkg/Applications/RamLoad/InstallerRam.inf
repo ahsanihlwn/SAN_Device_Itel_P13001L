@@ -1,0 +1,31 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = InstallerRam
+  FILE_GUID = 72F28A61-D13E-4698-94B2-0052414D3301
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+[Sources]
+  RamLoad.c
+  RamWire.c
+  RamDiskCheck.c
+  RamMedia.c
+  MediaHandoff.c
+[Packages]
+  MdePkg/MdePkg.dec
+  P13001LPkg/P13001LPkg.dec
+[LibraryClasses]
+  BaseMemoryLib
+  CacheMaintenanceLib
+  MemoryAllocationLib
+  PrintLib
+  TimerLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+[Guids]
+  gEfiVirtualDiskGuid
+[Protocols]
+  gEfiRamDiskProtocolGuid
+  gEfiAcpiTableProtocolGuid
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -DMTK_BOOTINFO_EDK2 -DMTK_RAM_MEDIA -DRAM_MAX_IMAGE=0x140000000ULL -DP13_RAMDISK_MAX_BYTES=0x140000000ULL
