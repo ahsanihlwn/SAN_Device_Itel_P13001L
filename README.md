@@ -28,7 +28,7 @@ Together, a single `--recurse-submodules` clone contains **100% of the source co
 ```text
 SAN_Device_Itel_P13001L/
 ├── .gitmodules               # Links common MT6789 repos into vendor/ (single source of truth)
-├── board.sancfg              # Board identity, DRAM/FD layout, GOP, UI v2, SMBIOS (Tablet 0x1E), LK contract
+├── board.sancfg              # Board identity, DRAM/FD layout, GOP, Setup UI, SMBIOS (Tablet 0x1E), LK contract
 ├── efi_modules.sancfg        # Declarative ACPI DXE / SSDT / core module manifest (LIFO-safe)
 ├── winpe_drivers.sancfg      # Complete 17-driver Windows/WinPE manifest (9 boot_critical + 8 full_os)
 ├── MemoryMap/
@@ -86,10 +86,17 @@ See **[Acpi/ACPI_TREE.md](Acpi/ACPI_TREE.md)** for the full `\_SB` diagram, disj
    python3 SAN_UEFI/san.py --device itel/p13001l validate
    python3 SAN_UEFI/san.py --device itel/p13001l build-uefi --revision 001
    ```
-4. Compile + test-sign the Windows ARM64 drivers from `Drivers/`, `vendor/MT6789_Windows_Drivers/`, and `vendor/mt6789-mali-winarm64/` with WDK ARM64, then deploy Windows 11 ARM64 onto `userdata` with **[SAN_I_Tools](https://github.com/ahsanihlwn/SAN_I_Tools)** (`--san-uefi .\SAN_UEFI --drivers-dir <your-compiled-drivers-folder>`).
+4. Compile + test-sign the Windows ARM64 drivers from `Drivers/`, `vendor/MT6789_Windows_Drivers/`, and `vendor/mt6789-mali-winarm64/` with WDK ARM64, then deploy Windows 11 ARM64 onto `userdata` with **[SAN_I_Tools](https://github.com/ahsanihlwn/SAN_I_Tools)** (`--san-uefi .\SAN_UEFI --device itel/p13001l --drivers-dir <your-compiled-drivers-folder>`).
 
 ---
 
 ## Legal & Safety Notice
 
 This repository contains **pure source code only** — **zero proprietary vendor firmware binaries**, **zero prebuilt `.sys`/`.efi`/`.cat` binaries**, **zero private signing keys**, and **zero per-device calibration/IMEI data**. Always back up your stock `boot_a` / `lk_a` / `nvram` / `nvdata` partitions before flashing any UEFI firmware.
+
+---
+
+## Credits & Upstream Attribution
+
+- **[linux-mediatek/edk2-mtk](https://github.com/linux-mediatek/edk2-mtk)** — SAN UEFI I's MediaTek ARM64 EDK II silicon foundation and initial port were originally built starting from `linux-mediatek/edk2-mtk`.
+- **[TianoCore EDK II](https://github.com/tianocore/edk2)** — Upstream UEFI/PI reference implementation.
