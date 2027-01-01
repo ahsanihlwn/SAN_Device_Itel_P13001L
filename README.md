@@ -80,7 +80,7 @@ See **[Acpi/ACPI_TREE.md](Acpi/ACPI_TREE.md)** for the full `\_SB` diagram, disj
    git clone --recurse-submodules https://github.com/ahsanihlwn/SAN_Device_Itel_P13001L.git SAN_UEFI/device/itel/p13001l
    ```
    *(Already cloned without `--recurse-submodules`? Run `git submodule update --init --recursive` inside the folder.)*
-2. Extract the 3 proprietary runtime firmware blobs from your own device's stock firmware into `SAN_UEFI/LocalFirmware/` (`PrivateTouchPayload.bin`, `PrivateConnSys1d1.bin`, `WIFI_RAM_CODE_soc2_2_1d_1.bin`).
+2. Extract the 3 proprietary runtime firmware blobs from your own device's stock `/vendor/firmware/` into `SAN_UEFI/LocalFirmware/` (`PrivateTouchPayload.bin`, `PrivateConnSys1d1.bin`, `WIFI_RAM_CODE_soc2_2_1d_1.bin` — see exact extraction & packing commands in [Compiling `SAN_UEFI` → Preparing `LocalFirmware/`](https://ahsanihlwn.github.io/SAN_UEFI_Utility/05-building-and-testing/compiling-san-uefi.html#preparing-san-uefi-localfirmware-proprietary-vendor-sram-blobs)).
 3. Validate and build the flashable UEFI `boot-SAN-I-p13001l.img` (Linux / WSL2 for full EDK II FV + `boot.img`; Windows supports `build-ui`, `build-shim` & DSC/FDF codegen):
    ```bash
    python3 SAN_UEFI/san.py --device itel/p13001l validate
